@@ -232,43 +232,89 @@ async function tlHome(t){
 }
 const gebietOptions=(()=>{let o='<option value="">— frei —</option>';for(const k in TOWNS){o+=`<optgroup label="${esc(TOWNS[k].name)}">`+TOWNS[k].sums.map((a,i)=>`<option value="${k}|${i+1}">${esc(TOWNS[k].name)} · Gebiet ${i+1} (${a} Adr.)</option>`).join('')+'</optgroup>'}return o})();
 
+const PERDAY=150;
+const FREI=new Set(['2026-12-24','2026-12-25','2026-12-26','2026-12-31','2027-01-01','2027-01-06','2027-04-02','2027-04-05','2027-05-01','2027-05-06','2027-05-17','2027-05-27','2027-10-03','2027-11-01','2027-12-24','2027-12-25','2027-12-26','2027-12-31']);
+const addDays=(d,n)=>{const [y,m,dd]=d.split('-').map(Number);return iso(new Date(y,m-1,dd+n))};
+const isWork=d=>{const [y,m,dd]=d.split('-').map(Number);return new Date(y,m-1,dd).getDay()!==0&&!FREI.has(d)};
 async function planTab(){
  const tm=document.getElementById('tm');
- const [pf,dy,as,all]=await Promise.all([sb.from('profiles').select('*').eq('active',true).order('name'),sb.from('days').select('*').gte('day',iso(new Date(Date.now()-7*864e5))).order('day'),sb.from('assignments').select('*').gte('day',iso(new Date(Date.now()-7*864e5))),sb.from('assignments').select('town,gebiet,berater')]);
+ const since=iso(new Date(Date.now()-7*864e5));
+ const [pf,dy,as,all]=await Promise.all([sb.from('profiles').select('*').eq('active',true).order('name'),sb.from('days').select('*').gte('day',since).order('day'),sb.from('assignments').select('*').gte('day',since),sb.from('assignments').select('town,gebiet,berater,day')]);
  if(pf.error||dy.error||as.error||all.error)return msg(tm,'err',errText(pf.error||dy.error||as.error||all.error));
- const people=pf.data;const days=dy.data;const A={};as.data.forEach(a=>A[a.day+'|'+a.berater]=a);
- const nameOf={};pf.data.forEach(p=>nameOf[p.id]=p.name);
- const holders={};all.data.forEach(a=>{const k=a.town+'|'+a.gebiet;(holders[k]=holders[k]||new Set()).add(a.berater)});
+ const everyone=pf.data;const plan=everyone.filter(p=>p.planbar!==false);const days=dy.data;const A={};as.data.forEach(a=>A[a.day+'|'+a.berater]=a);
+ const nameOf={};everyone.forEach(p=>nameOf[p.id]=p.name);
+ const holders={},count={};all.data.forEach(a=>{const k=a.town+'|'+a.gebiet;(holders[k]=holders[k]||new Set()).add(a.berater);count[k]=(count[k]||0)+1});
+ const open=[];for(const t in TOWNS)TOWNS[t].sums.forEach((adr,i)=>{const k=t+'|'+(i+1),need=Math.ceil(adr/PERDAY),rest=need-(count[k]||0);if(rest>0)open.push({k,t,g:i+1,need,rest})});
  const optsFor=(pid,v)=>{let o='<option value="">— frei —</option>';for(const k in TOWNS){o+=`<optgroup label="${esc(TOWNS[k].name)}">`+TOWNS[k].sums.map((a,i)=>{const key=k+'|'+(i+1);const others=[...(holders[key]||[])].filter(b=>b!==pid).map(b=>nameOf[b]||'?');const full=others.length>=2&&key!==v;
   return `<option value="${key}"${key===v?' selected':''}${full?' disabled':''}>${esc(TOWNS[k].name)} · Gebiet ${i+1} (${a} Adr.)${others.length?(full?' – voll: ':' – mit ')+esc(others.join(', ')):''}</option>`}).join('')+'</optgroup>'}return o};
+ const inp='min-height:40px;border:1px solid var(--line);border-radius:10px;padding:0 8px;background:var(--paper)';
  let html=`<div class="card pad"><b>So funktioniert die Freigabe</b><p class="mut" style="margin:6px 0 10px">Berater sehen einen Tag erst, wenn du ihn freigibst. Bis dahin kannst du alles umplanen. Ein Gebiet kann höchstens 2 Beratern zugeteilt werden; in der Auswahl steht dabei, wer es schon hat.</p>
- <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn sec sm" id="vorlage">Planvorlage übernehmen</button><input type="date" id="nd" style="min-height:36px;border:1px solid var(--line);border-radius:10px;padding:0 8px"><button class="btn sec sm" id="addday">Tag hinzufügen</button></div><div id="pm"></div></div>`;
+ <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn sec sm" id="vorlage">Planvorlage übernehmen</button><input type="date" id="nd" style="${inp}"><button class="btn sec sm" id="addday">Tag hinzufügen</button></div><div id="pm"></div></div>
+ <div class="card pad"><b>Berater fällt aus</b><p class="mut" style="margin:6px 0 10px">Krank, Urlaub oder hört auf: Seine Einsätze im Zeitraum werden gelöscht. Seine Gebiete erscheinen danach unten als „offen“ und lassen sich auf die anderen verteilen.</p>
+ <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><select id="abp" style="${inp}">${everyone.map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join('')}</select>
+ <label class="mut">von <input type="date" id="abv" value="${addDays(TODAY,1)}" style="${inp}"></label><label class="mut">bis <input type="date" id="abb" style="${inp}"></label>
+ <label class="mut"><input type="checkbox" id="abd"> dauerhaft aus der Planung</label><button class="btn sm" id="abgo">Ausfall eintragen</button></div>
+ <p class="mut" style="margin:8px 0 0">Ohne „bis“ gilt der Ausfall bis zum Ende der Planung.</p></div>`;
+ if(open.length)html+=`<div class="card pad"><b>Offene Gebiete: ${open.length}</b> <span class="mut">(${open.reduce((x,o)=>x+o.rest,0)} Berater-Tage)</span><p class="mut" style="margin:6px 0 10px">${open.slice(0,40).map(o=>esc(TOWNS[o.t].name)+' '+o.g+(o.rest<o.need?` (${o.rest} von ${o.need} Tagen)`:'')).join(' · ')}${open.length>40?' …':''}</p>
+ <button class="btn ok sm" id="fill">Offene Gebiete einplanen</button> <span class="mut">Verteilt sie ab morgen auf freie Tage der eingeplanten Berater; nur nicht freigegebene Tage.</span></div>`;
  if(!days.length)html+=`<div class="card pad"><b>Noch keine Tage geplant.</b><p class="mut" style="margin:6px 0 0">Lege zuerst unter „Berater“ alle Zugänge an und übernimm dann die Planvorlage.</p></div>`;
  for(const d of days){
+  const rows=everyone.filter(p=>p.planbar!==false||A[d.day+'|'+p.id]);
   html+=`<div class="card ${d.day===TODAY?'today':''}"><h2><span>${fmtDay(d.day)}</span>${d.released?'<span class="pill on">Freigegeben</span>':'<span class="pill off">Nicht freigegeben</span>'}<button class="btn ${d.released?'sec':'ok'} sm" data-rel="${d.day}" data-v="${d.released?0:1}">${d.released?'Freigabe zurücknehmen':'Freigeben'}</button></h2>`+
-  people.map(p=>{const a=A[d.day+'|'+p.id];const v=a?a.town+'|'+a.gebiet:'';return `<div class="row"><b>${esc(p.name)}</b><select data-day="${d.day}" data-p="${p.id}" aria-label="Einsatz ${esc(p.name)} am ${d.day}">${optsFor(p.id,v)}</select>${a&&a.part?`<span class="mut">Tag ${a.part}/${a.parts}</span>`:''}</div>`}).join('')+`</div>`}
+  rows.map(p=>{const a=A[d.day+'|'+p.id];const v=a?a.town+'|'+a.gebiet:'';return `<div class="row"><b>${esc(p.name)}</b><select data-day="${d.day}" data-p="${p.id}" aria-label="Einsatz ${esc(p.name)} am ${d.day}">${optsFor(p.id,v)}</select>${a&&a.part?`<span class="mut">Tag ${a.part}/${a.parts}</span>`:''}</div>`}).join('')+`</div>`}
  tm.innerHTML=html;
  const pm=document.getElementById('pm');
+ const done=async(type,text)=>{const y=scrollY;await planTab();scrollTo(0,y);msg(document.getElementById('pm'),type,text);document.getElementById('pm').scrollIntoView({block:'center'})};
  tm.onchange=async e=>{const s=e.target.closest('select[data-day]');if(!s)return;const day=s.dataset.day,p=s.dataset.p;
   const r=s.value?await sb.from('assignments').upsert({day,berater:p,town:s.value.split('|')[0],gebiet:+s.value.split('|')[1],part:null,parts:null},{onConflict:'day,berater'}):await sb.from('assignments').delete().eq('day',day).eq('berater',p);
   if(r.error){await planTab();msg(document.getElementById('pm'),'err',errText(r.error))}else{const y=scrollY;await planTab();scrollTo(0,y)}};
  tm.onclick=async e=>{
   const rb=e.target.closest('button[data-rel]');
-  if(rb){const v=rb.dataset.v==='1';const r=await sb.from('days').update({released:v,released_at:v?new Date().toISOString():null}).eq('day',rb.dataset.rel);if(r.error)return msg(pm,'err',errText(r.error));return planTab()}
+  if(rb){const v=rb.dataset.v==='1';const r=await sb.from('days').update({released:v,released_at:v?new Date().toISOString():null}).eq('day',rb.dataset.rel);if(r.error)return msg(pm,'err',errText(r.error));const y=scrollY;await planTab();return scrollTo(0,y)}
   if(e.target.id==='addday'){const v=document.getElementById('nd').value;if(!v)return msg(pm,'err','Bitte ein Datum wählen.');const r=await sb.from('days').upsert({day:v},{onConflict:'day',ignoreDuplicates:true});if(r.error)return msg(pm,'err',errText(r.error));return planTab()}
+  if(e.target.id==='abgo'){
+   const pid=document.getElementById('abp').value,von=document.getElementById('abv').value,bis=document.getElementById('abb').value,dauer=document.getElementById('abd').checked;
+   if(!von)return done('err','Bitte „von“ angeben.');if(bis&&bis<von)return done('err','„bis“ liegt vor „von“.');
+   let q=sb.from('assignments').delete({count:'exact'}).eq('berater',pid).gte('day',von);if(bis)q=q.lte('day',bis);
+   const r=await q;if(r.error)return done('err',errText(r.error));
+   if(dauer){const u=await sb.from('profiles').update({planbar:false}).eq('id',pid);if(u.error)return done('err',errText(u.error))}
+   return done('okm',`${nameOf[pid]}: ${r.count||0} Einsätze entfernt${dauer?' und dauerhaft aus der Planung genommen':''}. Die frei gewordenen Gebiete stehen jetzt unter „Offene Gebiete“.`);
+  }
+  if(e.target.id==='fill'){
+   if(!plan.length)return done('err','Niemand ist eingeplant.');
+   const start=addDays(TODAY,1);const rel=new Set(days.filter(d=>d.released).map(d=>d.day));
+   const wd=[];let d=start;const grow=n=>{while(wd.length<n){if(isWork(d)&&!rel.has(d))wd.push(d);d=addDays(d,1)}};grow(30);
+   const busy=new Set(as.data.map(a=>a.day+'|'+a.berater));const rows=[];const hold={};for(const k in holders)hold[k]=new Set(holders[k]);
+   for(const o of open){
+    const h=hold[o.k]||new Set();const elig=h.size>=2?plan.filter(p=>h.has(p.id)):[...plan.filter(p=>h.has(p.id)),...plan.filter(p=>!h.has(p.id))];
+    if(!elig.length)continue;let best=null;
+    for(let i=0;!best&&i<400;i++){grow(i+o.rest);for(const p of elig){let ok=true;for(let j=0;j<o.rest;j++)if(busy.has(wd[i+j]+'|'+p.id)){ok=false;break}if(ok){best={i,p};break}}}
+    if(!best)continue;
+    for(let j=0;j<o.rest;j++){const day=wd[best.i+j];busy.add(day+'|'+best.p.id);rows.push({day,berater:best.p.id,town:o.t,gebiet:o.g,part:o.need-o.rest+j+1,parts:o.need})}
+    (hold[o.k]=hold[o.k]||new Set()).add(best.p.id);
+   }
+   if(!rows.length)return done('info','Nichts einzuplanen.');
+   const dr=[...new Set(rows.map(r=>r.day))].map(x=>({day:x}));
+   let r=await sb.from('days').upsert(dr,{onConflict:'day',ignoreDuplicates:true});
+   if(!r.error)r=await sb.from('assignments').insert(rows);
+   if(r.error)return done('err',errText(r.error));
+   const last=rows.reduce((m,x)=>x.day>m?x.day:m,'');
+   return done('okm',`${rows.length} Einsätze eingeplant. Letzter Einsatztag jetzt: ${fmtDay(last)}. Bitte kurz prüfen, dann wie gewohnt freigeben.`);
+  }
   if(e.target.id==='vorlage'){
    msg(pm,'info','Wird übernommen …');
    const vr=await sb.from('vorlage').select('*').gte('day',TODAY).order('day');
    if(vr.error)return msg(pm,'err',errText(vr.error));
    if(!vr.data.length)return msg(pm,'err','Keine Planvorlage vorhanden.');
-   const byName={};people.forEach(p=>byName[p.name.trim().toLowerCase()]=p);
-   const miss=[...new Set(vr.data.map(v=>v.slot).filter(n=>!byName[n.toLowerCase()]))];
+   const byName={},first={};plan.forEach(p=>{const n=p.name.trim().toLowerCase();byName[n]=p;const f=n.split(/\s+/)[0];first[f]=first[f]===undefined?p:null});
+   const who=s=>byName[s.toLowerCase()]||first[s.toLowerCase()]||null;
+   const miss=[...new Set(vr.data.map(v=>v.slot).filter(n=>!who(n)))];
    const daysRows=[...new Set(vr.data.map(v=>v.day))].map(d=>({day:d}));
-   const rows=vr.data.filter(v=>byName[v.slot.toLowerCase()]&&!A[v.day+'|'+byName[v.slot.toLowerCase()].id]).map(v=>({day:v.day,berater:byName[v.slot.toLowerCase()].id,town:v.town,gebiet:v.gebiet,part:v.part,parts:v.parts}));
+   const rows=vr.data.filter(v=>who(v.slot)&&!A[v.day+'|'+who(v.slot).id]).map(v=>({day:v.day,berater:who(v.slot).id,town:v.town,gebiet:v.gebiet,part:v.part,parts:v.parts}));
    let r=await sb.from('days').upsert(daysRows,{onConflict:'day',ignoreDuplicates:true});
    if(!r.error&&rows.length)r=await sb.from('assignments').upsert(rows,{onConflict:'day,berater',ignoreDuplicates:true});
-   if(r.error)return msg(pm,'err',errText(r.error));
-   await planTab();msg(document.getElementById('pm'),miss.length?'info':'okm',`${rows.length} Einsätze übernommen.`+(miss.length?` Ohne Zugang, daher nicht eingeplant: ${miss.join(', ')}. Diese Namen unter „Berater“ anlegen und die Vorlage noch einmal übernehmen.`:''));
+   if(r.error)return done('err',errText(r.error));
+   return done(miss.length?'info':'okm',`${rows.length} Einsätze übernommen.`+(miss.length?` Ohne Zugang, daher nicht eingeplant: ${miss.join(', ')}. Diese Namen unter „Berater“ anlegen und die Vorlage noch einmal übernehmen.`:''));
   }};
 }
 
@@ -304,8 +350,8 @@ async function teamTab(){
  <div class="field"><label for="np">PIN</label><input id="np" inputmode="numeric" minlength="6" required value="${pin()}"></div>
  <div class="field"><label for="nr">Rolle</label><select id="nr"><option value="berater">Berater</option><option value="teamleiter">Teamleiter</option></select></div>
  <button class="btn">Zugang anlegen</button><div id="nm"></div></form></div>
- <div class="card"><h2><span>Alle Zugänge (${data.length})</span></h2><table><tr><th>Name</th><th>Benutzername</th><th>Rolle</th><th>Status</th><th></th></tr>${data.map(p=>`<tr><td><b>${esc(p.name)}</b></td><td>${esc(p.login)}</td><td>${p.role==='teamleiter'?'Teamleiter':'Berater'}</td><td>${p.active?'<span class="pill on">aktiv</span>':'<span class="pill off">gesperrt</span>'}</td>
- <td style="white-space:nowrap">${p.id===uid?'':`<button class="btn sec sm" data-act="${p.id}" data-v="${p.active?0:1}">${p.active?'Sperren':'Freischalten'}</button> <button class="btn sec sm" data-pin="${p.id}" data-name="${esc(p.name)}" data-login="${esc(p.login)}">Neue PIN</button>`}</td></tr>`).join('')}</table><div class="pad" id="tmm"></div></div>`;
+ <div class="card"><h2><span>Alle Zugänge (${data.length})</span></h2><table><tr><th>Name</th><th>Benutzername</th><th>Rolle</th><th>Status</th><th></th></tr>${data.map(p=>`<tr><td><b>${esc(p.name)}</b></td><td>${esc(p.login)}</td><td>${p.role==='teamleiter'?'Teamleiter':'Berater'}</td><td>${p.active?'<span class="pill on">aktiv</span>':'<span class="pill off">gesperrt</span>'}${p.planbar===false?' <span class="pill off">nicht im Plan</span>':''}</td>
+ <td style="white-space:nowrap">${p.id===uid?(p.planbar===false?`<button class="btn sec sm" data-plan="${p.id}">Wieder einplanen</button>`:''):`<button class="btn sec sm" data-act="${p.id}" data-v="${p.active?0:1}">${p.active?'Sperren':'Freischalten'}</button> ${p.planbar===false?`<button class="btn sec sm" data-plan="${p.id}">Wieder einplanen</button> `:''}<button class="btn sec sm" data-pin="${p.id}" data-name="${esc(p.name)}" data-login="${esc(p.login)}">Neue PIN</button>`}</td></tr>`).join('')}</table><div class="pad" id="tmm"></div></div>`;
  document.getElementById('nn').oninput=e=>{document.getElementById('nl').value=slugName(e.target.value)};
  const share=(name,login,p)=>`Hallo ${name}, dein Zugang zum Blackline-Teambereich:\n${SITE}\nBenutzername: ${login}\nPIN: ${p}\nBitte die PIN nicht weitergeben.`;
  const showCopy=(el,text)=>{el.innerHTML=`<div class="msg okm">Fertig. Diese Nachricht kannst du dem Berater per WhatsApp schicken:</div><pre style="white-space:pre-wrap;background:#f1efe9;padding:10px;border-radius:10px;margin:0 0 8px">${esc(text)}</pre><button class="btn sec sm" id="cp">Nachricht kopieren</button>`;
@@ -326,6 +372,7 @@ async function teamTab(){
  tm.querySelector('table').parentElement.onclick=async e=>{
   const a=e.target.closest('button[data-act]');const pb=e.target.closest('button[data-pin]');const out=document.getElementById('tmm');
   if(a){const r=await sb.from('profiles').update({active:a.dataset.v==='1'}).eq('id',a.dataset.act);if(r.error)return msg(out,'err',errText(r.error));return teamTab()}
+  const pl=e.target.closest('button[data-plan]');if(pl){const r=await sb.from('profiles').update({planbar:true}).eq('id',pl.dataset.plan);if(r.error)return msg(out,'err',errText(r.error));return teamTab()}
   if(pb){const np=pin();const r=await sb.rpc('set_pin',{p_user:pb.dataset.pin,p_pin:np});if(r.error)return msg(out,'err',errText(r.error));showCopy(out,share(pb.dataset.name,pb.dataset.login,np))}
  };
 }

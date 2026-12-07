@@ -161,3 +161,6 @@ begin
 end $$;
 drop trigger if exists gebiet_limit on public.assignments;
 create trigger gebiet_limit before insert or update on public.assignments for each row execute function public.check_gebiet_limit();
+
+-- Berater kann dauerhaft aus der Planung genommen werden
+alter table public.profiles add column if not exists planbar boolean not null default true;
