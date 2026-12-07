@@ -1,0 +1,358 @@
+{
+ ".": {
+  "name": "Bönnigheim",
+  "gebaeude": 2289,
+  "EFH": 1945,
+  "MFH": 261,
+  "unbekannt": 80,
+  "gewerbe": 3,
+  "geschaetzt": 2019,
+  "mit_stockwerken": 108,
+  "typen": [
+   [
+    "yes",
+    1767
+   ],
+   [
+    "residential",
+    301
+   ],
+   [
+    "house",
+    120
+   ],
+   [
+    "detached",
+    52
+   ],
+   [
+    "apartments",
+    23
+   ],
+   [
+    "farm",
+    9
+   ],
+   [
+    "semidetached_house",
+    8
+   ],
+   [
+    "terrace",
+    8
+   ]
+  ]
+ },
+ "loechgau": {
+  "name": "Löchgau",
+  "gebaeude": 1642,
+  "EFH": 1486,
+  "MFH": 120,
+  "unbekannt": 35,
+  "gewerbe": 1,
+  "geschaetzt": 1450,
+  "mit_stockwerken": 84,
+  "typen": [
+   [
+    "yes",
+    1439
+   ],
+   [
+    "house",
+    89
+   ],
+   [
+    "detached",
+    72
+   ],
+   [
+    "residential",
+    19
+   ],
+   [
+    "apartments",
+    13
+   ],
+   [
+    "semidetached_house",
+    8
+   ],
+   [
+    "sports_centre",
+    1
+   ],
+   [
+    "farm",
+    1
+   ]
+  ]
+ },
+ "sinsheim": {
+  "name": "Sinsheim",
+  "gebaeude": 11764,
+  "EFH": 8729,
+  "MFH": 1202,
+  "unbekannt": 1802,
+  "gewerbe": 31,
+  "geschaetzt": 9869,
+  "mit_stockwerken": 164,
+  "typen": [
+   [
+    "yes",
+    9101
+   ],
+   [
+    "house",
+    1509
+   ],
+   [
+    "residential",
+    759
+   ],
+   [
+    "detached",
+    195
+   ],
+   [
+    "apartments",
+    160
+   ],
+   [
+    "semidetached_house",
+    12
+   ],
+   [
+    "terrace",
+    6
+   ],
+   [
+    "dormitory",
+    4
+   ]
+  ]
+ },
+ "neuenstadt": {
+  "name": "Neuenstadt am Kocher",
+  "gebaeude": 3183,
+  "EFH": 2645,
+  "MFH": 312,
+  "unbekannt": 218,
+  "gewerbe": 8,
+  "geschaetzt": 2234,
+  "mit_stockwerken": 15,
+  "typen": [
+   [
+    "yes",
+    2227
+   ],
+   [
+    "house",
+    917
+   ],
+   [
+    "detached",
+    15
+   ],
+   [
+    "apartments",
+    12
+   ],
+   [
+    "semidetached_house",
+    8
+   ],
+   [
+    "residential",
+    2
+   ],
+   [
+    "farm",
+    1
+   ],
+   [
+    "no",
+    1
+   ]
+  ]
+ },
+ "eberstadt": {
+  "name": "Eberstadt",
+  "gebaeude": 1020,
+  "EFH": 946,
+  "MFH": 71,
+  "unbekannt": 3,
+  "gewerbe": 0,
+  "geschaetzt": 938,
+  "mit_stockwerken": 1,
+  "typen": [
+   [
+    "yes",
+    926
+   ],
+   [
+    "house",
+    79
+   ],
+   [
+    "residential",
+    11
+   ],
+   [
+    "apartments",
+    3
+   ],
+   [
+    "detached",
+    1
+   ]
+  ]
+ },
+ "oedheim": {
+  "name": "Oedheim",
+  "gebaeude": 2046,
+  "EFH": 1947,
+  "MFH": 87,
+  "unbekannt": 6,
+  "gewerbe": 6,
+  "geschaetzt": 290,
+  "mit_stockwerken": 1,
+  "typen": [
+   [
+    "house",
+    1729
+   ],
+   [
+    "yes",
+    279
+   ],
+   [
+    "detached",
+    18
+   ],
+   [
+    "apartments",
+    10
+   ],
+   [
+    "semidetached_house",
+    10
+   ]
+  ]
+ },
+ "neudenau": {
+  "name": "Neudenau",
+  "gebaeude": 1933,
+  "EFH": 1831,
+  "MFH": 88,
+  "unbekannt": 11,
+  "gewerbe": 3,
+  "geschaetzt": 1827,
+  "mit_stockwerken": 0,
+  "typen": [
+   [
+    "yes",
+    1826
+   ],
+   [
+    "house",
+    84
+   ],
+   [
+    "detached",
+    16
+   ],
+   [
+    "semidetached_house",
+    6
+   ],
+   [
+    "substation",
+    1
+   ]
+  ]
+ },
+ "gundelsheim": {
+  "name": "Gundelsheim",
+  "gebaeude": 3032,
+  "EFH": 1985,
+  "MFH": 246,
+  "unbekannt": 799,
+  "gewerbe": 2,
+  "geschaetzt": 2832,
+  "mit_stockwerken": 0,
+  "typen": [
+   [
+    "yes",
+    2818
+   ],
+   [
+    "house",
+    170
+   ],
+   [
+    "detached",
+    21
+   ],
+   [
+    "residential",
+    12
+   ],
+   [
+    "apartments",
+    5
+   ],
+   [
+    "semidetached_house",
+    4
+   ],
+   [
+    "mosque",
+    1
+   ],
+   [
+    "townhall",
+    1
+   ]
+  ]
+ },
+ "hassmersheim": {
+  "name": "Haßmersheim",
+  "gebaeude": 1552,
+  "EFH": 1436,
+  "MFH": 97,
+  "unbekannt": 15,
+  "gewerbe": 4,
+  "geschaetzt": 521,
+  "mit_stockwerken": 16,
+  "typen": [
+   [
+    "house",
+    1025
+   ],
+   [
+    "yes",
+    511
+   ],
+   [
+    "apartments",
+    11
+   ],
+   [
+    "residential",
+    2
+   ],
+   [
+    "castle",
+    1
+   ],
+   [
+    "sports_centre",
+    1
+   ],
+   [
+    "farm",
+    1
+   ]
+  ]
+ }
+}
