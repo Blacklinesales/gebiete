@@ -138,6 +138,7 @@ function build(t, els) {
 const summary = fs.existsSync('summary.json') ? JSON.parse(fs.readFileSync('summary.json', 'utf8')) : {};
 for (const t of towns) {
   if (only && !only.includes(t.slug)) continue;
+  if (!process.env.FORCE && !only && fs.existsSync(`${t.slug}/data.json`)) { console.log('== vorhanden, übersprungen:', t.name); continue; }
   console.log('==', t.name, t.plz);
   try {
     const b = await bbox(t); console.log('  bbox', b.map(v => v.toFixed(3)).join(','));
@@ -155,3 +156,6 @@ for (const t of towns) {
   await sleep(2000);
 }
 fs.writeFileSync('summary.json', JSON.stringify(summary, null, 1));
+// alle Seiten aus ihren Daten neu zeichnen (ohne neu zu rechnen)
+const pages = [{ dir: '.', name: 'Bönnigheim' }, { dir: 'loechgau', name: 'Löchgau' }, ...towns.map(t => ({ dir: t.slug, name: t.name }))];
+for (const pg of pages) { const f = `${pg.dir}/data.json`; if (!fs.existsSync(f)) continue; fs.writeFileSync(`${pg.dir}/index.html`, tpl.replace('__DATA__', () => fs.readFileSync(f, 'utf8')).replaceAll('__TOWN__', pg.name)); }

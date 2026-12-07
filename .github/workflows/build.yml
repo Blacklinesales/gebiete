@@ -2,7 +2,7 @@ name: Gebietskarten bauen
 on:
   push:
     branches: [main]
-    paths: ['towns.json', 'build/**', '.github/workflows/build.yml']
+    paths: ['towns.json']
   workflow_dispatch:
 permissions:
   contents: write
