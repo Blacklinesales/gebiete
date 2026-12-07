@@ -42,9 +42,16 @@ async function osmApi(bb) {
   for (let x = w; x < e; x += 0.02) for (let y = s; y < n; y += 0.015) await tile(+x.toFixed(4), +y.toFixed(4), +Math.min(e, x + 0.02).toFixed(4), +Math.min(n, y + 0.015).toFixed(4));
   const out = []; const seen = new Set();
   for (const nd of nodes) { if (seen.has('n' + nd.id)) continue; seen.add('n' + nd.id); out.push({ type: 'node', id: nd.id, lat: nd.lat, lon: nd.lon, tags: nd.tags }); }
-  for (const wy of ways.values()) { const ps = wy.nodes.map(i => N.get(i)).filter(Boolean); if (!ps.length) continue; out.push({ type: 'way', id: wy.id, tags: wy.tags, center: { lat: ps.reduce((a, p) => a + p[0], 0) / ps.length, lon: ps.reduce((a, p) => a + p[1], 0) / ps.length } }); }
+  for (const wy of ways.values()) { const ps = wy.nodes.map(i => N.get(i)).filter(Boolean); if (!ps.length) continue; out.push({ type: 'way', id: wy.id, tags: wy.tags, area: area(ps), center: { lat: ps.reduce((a, p) => a + p[0], 0) / ps.length, lon: ps.reduce((a, p) => a + p[1], 0) / ps.length } }); }
   console.log('  OSM-API:', out.length);
   return out;
+}
+
+function area(ps) {
+  if (!ps || ps.length < 3) return 0;
+  const la = ps[0][0], kx = Math.cos(la * Math.PI / 180) * 111320, ky = 110540; let a = 0;
+  for (let i = 0; i < ps.length; i++) { const p = ps[i], q = ps[(i + 1) % ps.length]; a += (p[1] * kx) * (q[0] * ky) - (q[1] * kx) * (p[0] * ky); }
+  return Math.abs(a / 2);
 }
 
 const stats = {};
@@ -57,8 +64,8 @@ for (const t of towns) {
   console.log('==', t.name, bb);
   let els = null;
   try { els = await post(`[out:json][timeout:240][bbox:${bb}];
-(way["building"];relation["building"];)->.b; .b out center tags;
-node["addr:housenumber"]["addr:street"]; out tags;`); } catch (x) { console.log('  Overpass aus, nehme OSM-API'); els = await osmApi(bb); }
+way["building"]; out geom tags;
+node["addr:housenumber"]["addr:street"]; out;`); } catch (x) { console.log('  Overpass aus, nehme OSM-API'); els = await osmApi(bb); }
   await sleep(3000);
   const lat0 = (s + n) / 2, kx = Math.cos(lat0 * Math.PI / 180) * 111320, ky = 110540;
   const P = (la, lo) => [la * ky, lo * kx];
@@ -66,10 +73,12 @@ node["addr:housenumber"]["addr:street"]; out tags;`); } catch (x) { console.log(
   // Gebäude
   const B = [];
   for (const el of els) {
-    if (el.type === 'node' || !el.center) continue;
+    if (el.type === 'node') continue;
+    if (!el.center && el.geometry) { const ps = el.geometry.filter(Boolean).map(g => [g.lat, g.lon]); if (!ps.length) continue; el.center = { lat: ps.reduce((a, p) => a + p[0], 0) / ps.length, lon: ps.reduce((a, p) => a + p[1], 0) / ps.length }; el.area = area(ps); }
+    if (!el.center) continue;
     const tg = el.tags || {}; const b = tg.building;
     if (!b || NOWOHN.test(b)) continue;
-    B.push({ la: el.center.lat, lo: el.center.lon, p: P(el.center.lat, el.center.lon), b, lev: parseFloat(tg['building:levels']) || 0, flats: parseInt(tg['building:flats'] || tg['flats'] || '0') || 0, street: tg['addr:street'] && inTown(tg) ? tg['addr:street'] : null, nums: new Set(tg['addr:housenumber'] && inTown(tg) ? String(tg['addr:housenumber']).split(/[;,]/).map(x => x.trim()) : []) });
+    B.push({ la: el.center.lat, lo: el.center.lon, p: P(el.center.lat, el.center.lon), b, area: el.area || 0, lev: parseFloat(tg['building:levels']) || 0, flats: parseInt(tg['building:flats'] || tg['flats'] || '0') || 0, street: tg['addr:street'] && inTown(tg) ? tg['addr:street'] : null, nums: new Set(tg['addr:housenumber'] && inTown(tg) ? String(tg['addr:housenumber']).split(/[;,]/).map(x => x.trim()) : []) });
   }
   // Adressknoten dem nächsten Gebäude zuordnen (Raster für Geschwindigkeit)
   const grid = new Map(), cell = 40, key = (x, y) => Math.floor(x / cell) + ',' + Math.floor(y / cell);
@@ -81,31 +90,34 @@ node["addr:housenumber"]["addr:street"]; out tags;`); } catch (x) { console.log(
     const cx = Math.floor(q[0] / cell), cy = Math.floor(q[1] / cell);
     for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) for (const i of grid.get((cx + dx) + ',' + (cy + dy)) || []) { const d = (B[i].p[0] - q[0]) ** 2 + (B[i].p[1] - q[1]) ** 2; if (d < bd) { bd = d; best = i; } }
     if (best >= 0) { const h = B[best]; h.street = h.street || tg['addr:street']; h.nums.add(tg['addr:housenumber']); }
-    else loose.push({ la: el.lat, lo: el.lon, p: q, b: 'yes', lev: 0, flats: 0, street: tg['addr:street'], nums: new Set([tg['addr:housenumber']]) });
+    else if (el.lat === undefined) continue; loose.push({ la: el.lat, lo: el.lon, p: q, b: 'yes', area: 0, lev: 0, flats: 0, street: tg['addr:street'], nums: new Set([tg['addr:housenumber']]) });
   }
   const H = [...B.filter(h => h.street && h.nums.size), ...loose];
   // Einstufen
+  // Einstufung: 1 = MFH, 0 = EFH, 2 = unbekannt, 3 = Gewerbe/sehr groß; zweiter Wert 1 = nur aus der Grundfläche geschätzt
   const cls = h => {
-    if (h.flats >= 3 || MFH.has(h.b)) return 1;
-    if (h.flats > 0 && h.flats <= 2) return 0;
-    if (EFH.has(h.b)) return h.lev >= 4 ? 1 : 0;
-    if (h.lev >= 3) return 1;
-    if (h.lev > 0) return 0;
-    if (h.nums.size >= 3) return 1;
-    return 2;
+    if (h.flats >= 3 || MFH.has(h.b)) return [1, 0];
+    if (h.flats > 0 && h.flats <= 2) return [0, 0];
+    if (EFH.has(h.b)) return h.lev >= 4 || h.area >= 350 ? [1, 1] : [0, 0];
+    if (h.lev >= 3) return [1, 0];
+    if (h.area >= 2000) return [3, 1];
+    if (h.area >= 230) return [1, 1];
+    if (h.area > 0) return h.lev > 0 ? [0, 0] : [0, 1];
+    if (h.nums.size >= 3) return [1, 1];
+    return [2, 1];
   };
   // Gebiet und Straße zuordnen: nächste Straßeneinheit gleichen Namens
   const byName = {}; ST.forEach((u, i) => { const nm = u.n.replace(/ \([^)]*\)$/, ''); (byName[nm] = byName[nm] || []).push(i); });
-  const out = []; const c = [0, 0, 0];
+  const out = []; const c = [0, 0, 0, 0];
   for (const h of H) {
     const cand = byName[h.street]; if (!cand) continue;
     let bi = cand[0], bd = Infinity; for (const i of cand) { const q = P(...ST[i].c); const d = (q[0] - h.p[0]) ** 2 + (q[1] - h.p[1]) ** 2; if (d < bd) { bd = d; bi = i; } }
-    const k = cls(h); c[k]++;
-    out.push([+h.la.toFixed(5), +h.lo.toFixed(5), k, ST[bi].t, bi]);
+    const [k, est] = cls(h); c[k] = (c[k] || 0) + 1;
+    out.push([+h.la.toFixed(5), +h.lo.toFixed(5), k, ST[bi].t, bi, est]);
   }
   fs.writeFileSync(`${t.dir}/houses.json`, JSON.stringify(out));
   const tags = {}; H.forEach(h => tags[h.b] = (tags[h.b] || 0) + 1);
-  stats[t.dir] = { name: t.name, gebaeude: out.length, EFH: c[0], MFH: c[1], unbekannt: c[2], mit_stockwerken: H.filter(h => h.lev > 0).length, typen: Object.entries(tags).sort((a, b) => b[1] - a[1]).slice(0, 8) };
+  stats[t.dir] = { name: t.name, gebaeude: out.length, EFH: c[0], MFH: c[1], unbekannt: c[2], gewerbe: c[3], geschaetzt: out.filter(x => x[5]).length, mit_stockwerken: H.filter(h => h.lev > 0).length, typen: Object.entries(tags).sort((a, b) => b[1] - a[1]).slice(0, 8) };
   console.log('  ', JSON.stringify(stats[t.dir]));
 }
 fs.writeFileSync('houses-summary.json', JSON.stringify(stats, null, 1));
