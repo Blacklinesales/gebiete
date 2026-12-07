@@ -373,7 +373,7 @@ async function gebTab(){
  tm.innerHTML=`<div class="card"><div class="pad"><div class="chips">${Object.keys(TOWNS).map(k=>`<button data-town="${k}" class="${k===t?'on':''}">${esc(TOWNS[k].name)}</button>`).join('')}</div></div>
  <h2><span>${esc(TOWNS[t].name)} · ${K} Gebiete · ${total.toLocaleString('de-DE')} Adressen · ≈ ${totWe.toLocaleString('de-DE')} WE</span><span class="mut" style="flex:none">${planned} von ${K} eingeplant</span></h2><div id="gmap"></div><div class="pad mut" style="padding-top:8px;padding-bottom:10px"><i class="mfh sm">M</i> Mehrfamilienhaus &nbsp; <i class="efh"></i> Einfamilienhaus – ab näherem Hineinzoomen sichtbar. Typ meist aus der Gebäudegröße geschätzt (OpenStreetMap).</div></div>
  <div class="card"><table><tr><th>Gebiet</th><th>Umfang</th><th>Häuser</th><th>Berater</th><th>Tage</th><th style="width:26%">Fortschritt</th></tr>${G.map(x=>{const pct=x.streets.length?Math.round(x.done/x.streets.length*100):0;
-  return `<tr data-g="${x.g}" style="cursor:pointer"><td><span class="gdot" style="background:${colOf(x.g)}">${x.g}</span></td><td><b>≈ ${x.we} WE</b><br><span class="mut">${x.adr} Adr. · ${Math.ceil(x.we/WEDAY)} Tage</span></td><td><b>${x.mfh}</b> MFH<br><span class="mut">${x.efh} EFH</span></td><td>${x.who.size?esc([...x.who].join(', ')):'<span class="pill off">offen</span>'}</td><td>${span(x.days)}</td><td>${x.done} / ${x.streets.length} Straßen<div class="bar"><div style="width:${pct}%"></div></div></td></tr>`}).join('')}</table></div>`;
+  return `<tr data-g="${x.g}" style="cursor:pointer"><td><span class="gdot" style="background:${colOf(x.g)}">${x.g}</span></td><td><b>≈ ${x.we} WE</b><br><span class="mut">${x.adr} Adr. · ${Math.max(1,Math.round(x.we/WEDAY))} Tage</span></td><td><b>${x.mfh}</b> MFH<br><span class="mut">${x.efh} EFH</span></td><td>${x.who.size?esc([...x.who].join(', ')):'<span class="pill off">offen</span>'}</td><td>${span(x.days)}</td><td>${x.done} / ${x.streets.length} Straßen<div class="bar"><div style="width:${pct}%"></div></div></td></tr>`}).join('')}</table></div>`;
  tm.querySelector('.chips').onclick=e=>{const b=e.target.closest('button[data-town]');if(b){gebTown=b.dataset.town;tlHome('geb')}};
  if(gebMap){gebMap.remove();gebMap=null}
  const map=gebMap=L.map('gmap',{scrollWheelZoom:false});
@@ -396,7 +396,7 @@ async function gebTab(){
 const gebietOptions=(()=>{let o='<option value="">— frei —</option>';for(const k in TOWNS){o+=`<optgroup label="${esc(TOWNS[k].name)}">`+TOWNS[k].sums.map((a,i)=>`<option value="${k}|${i+1}">${esc(TOWNS[k].name)} · Gebiet ${i+1} (${a} Adr.)</option>`).join('')+'</optgroup>'}return o})();
 
 const PERDAY=150,WEDAY=200;
-const needDays=(t,i)=>{const T=TOWNS[t];return T.we?Math.max(1,Math.ceil(T.we[i]/WEDAY)):Math.ceil(T.sums[i]/PERDAY)};
+const needDays=(t,i)=>{const T=TOWNS[t];return T.we?Math.max(1,Math.round(T.we[i]/WEDAY)):Math.ceil(T.sums[i]/PERDAY)};
 const sizeTxt=(t,i)=>{const T=TOWNS[t];return T.we?`≈ ${T.we[i]} WE`:`${T.sums[i]} Adr.`};
 const shortTown=t=>TOWNS[t].name.split(' ')[0];
 const mondayOf=d=>{const [y,m,dd]=d.split('-').map(Number);const wd=(new Date(y,m-1,dd).getDay()+6)%7;return iso(new Date(y,m-1,dd-wd))};
@@ -499,7 +499,7 @@ async function planTab(){
    const who=s=>byName[s.toLowerCase()]||first[s.toLowerCase()]||null;
    const miss=[...new Set(vr.data.map(v=>v.slot).filter(n=>!who(n)))];
    const daysRows=[...new Set(vr.data.map(v=>v.day))].map(d=>({day:d}));
-   const rows=vr.data.filter(v=>who(v.slot)&&!A[v.day+'|'+who(v.slot).id]).map(v=>({day:v.day,berater:who(v.slot).id,town:v.town,gebiet:v.gebiet,part:v.part,parts:v.parts}));
+   const rows=vr.data.filter(v=>who(v.slot)&&!A[v.day+'|'+who(v.slot).id]&&!absOf(who(v.slot).id,v.day)).map(v=>({day:v.day,berater:who(v.slot).id,town:v.town,gebiet:v.gebiet,part:v.part,parts:v.parts}));
    let r=await sb.from('days').upsert(daysRows,{onConflict:'day',ignoreDuplicates:true});
    if(!r.error&&rows.length)r=await sb.from('assignments').upsert(rows,{onConflict:'day,berater',ignoreDuplicates:true});
    if(r.error)return done('err',errText(r.error));
