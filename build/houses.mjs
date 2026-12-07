@@ -1,0 +1,93 @@
+// Gebäude je Ort: Mehrfamilienhaus (MFH) oder Einfamilienhaus (EFH) aus OpenStreetMap.
+// Ausgabe je Ort: <dir>/houses.json = [[lat, lon, typ, gebiet, strassenIndex], ...]
+//   typ: 1 = MFH, 0 = EFH, 2 = unbekannt
+import fs from 'node:fs';
+
+const UA = 'BlacklineSales-Gebietskarten/1.0 (github.com/Blacklinesales/gebiete)';
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const towns = [
+  { dir: '.', name: 'Bönnigheim', plz: '74357' },
+  { dir: 'loechgau', name: 'Löchgau', plz: '74369' },
+  ...JSON.parse(fs.readFileSync('towns.json', 'utf8')).map(t => ({ dir: t.slug, name: t.name, plz: t.plz })),
+];
+const only = process.env.ONLY ? process.env.ONLY.split(',') : null;
+
+const EFH = new Set(['house', 'detached', 'semidetached_house', 'terrace', 'terraced', 'bungalow', 'farm', 'villa', 'cabin']);
+const MFH = new Set(['apartments', 'dormitory', 'residential_home']);
+const NOWOHN = /^(garage|garages|carport|shed|roof|industrial|commercial|retail|warehouse|barn|farm_auxiliary|hut|greenhouse|service|transformer_tower|church|chapel|cathedral|school|kindergarten|university|public|civic|government|office|hospital|construction|ruins|stable|cowshed|sty|static_caravan|bunker|toilets|parking|hangar|silo|storage_tank|water_tower|tower|container|kiosk|supermarket|sports_hall|train_station|fire_station|manufacture|hotel)$/;
+
+async function post(q) {
+  for (const ep of ['https://overpass-api.de/api/interpreter', 'https://overpass.private.coffee/api/interpreter', 'https://overpass.kumi.systems/api/interpreter']) {
+    for (let i = 0; i < 2; i++) {
+      try {
+        const r = await fetch(ep, { method: 'POST', headers: { 'User-Agent': UA, 'Content-Type': 'application/x-www-form-urlencoded', Accept: 'application/json' }, body: 'data=' + encodeURIComponent(q) });
+        if (r.ok) { const j = await r.json(); if (j.elements) return j.elements; }
+        console.log('  HTTP', r.status, ep);
+      } catch (e) { console.log('  Fehler', e.message); }
+      await sleep(5000);
+    }
+  }
+  throw new Error('Overpass nicht erreichbar');
+}
+
+const stats = {};
+for (const t of towns) {
+  if (only && !only.includes(t.dir)) continue;
+  const ST = JSON.parse(fs.readFileSync(`${t.dir}/data.json`, 'utf8'));
+  let s = 90, n = -90, w = 180, e = -180;
+  for (const u of ST) { for (const p of [u.c, ...u.l.flat()]) { s = Math.min(s, p[0]); n = Math.max(n, p[0]); w = Math.min(w, p[1]); e = Math.max(e, p[1]); } }
+  const bb = [s - 0.002, w - 0.003, n + 0.002, e + 0.003].map(v => v.toFixed(5)).join(',');
+  console.log('==', t.name, bb);
+  const els = await post(`[out:json][timeout:240][bbox:${bb}];
+(way["building"];relation["building"];)->.b; .b out center tags;
+node["addr:housenumber"]["addr:street"]; out tags;`);
+  await sleep(3000);
+  const lat0 = (s + n) / 2, kx = Math.cos(lat0 * Math.PI / 180) * 111320, ky = 110540;
+  const P = (la, lo) => [la * ky, lo * kx];
+  const inTown = tg => tg['addr:postcode'] === t.plz || (!tg['addr:postcode'] && new RegExp(t.name.split(' ')[0], 'i').test(tg['addr:city'] || ''));
+  // Gebäude
+  const B = [];
+  for (const el of els) {
+    if (el.type === 'node' || !el.center) continue;
+    const tg = el.tags || {}; const b = tg.building;
+    if (!b || NOWOHN.test(b)) continue;
+    B.push({ la: el.center.lat, lo: el.center.lon, p: P(el.center.lat, el.center.lon), b, lev: parseFloat(tg['building:levels']) || 0, flats: parseInt(tg['building:flats'] || tg['flats'] || '0') || 0, street: tg['addr:street'] && inTown(tg) ? tg['addr:street'] : null, nums: new Set(tg['addr:housenumber'] && inTown(tg) ? String(tg['addr:housenumber']).split(/[;,]/).map(x => x.trim()) : []) });
+  }
+  // Adressknoten dem nächsten Gebäude zuordnen (Raster für Geschwindigkeit)
+  const grid = new Map(), cell = 40, key = (x, y) => Math.floor(x / cell) + ',' + Math.floor(y / cell);
+  B.forEach((h, i) => { const k = key(...h.p); if (!grid.has(k)) grid.set(k, []); grid.get(k).push(i); });
+  const loose = [];
+  for (const el of els) {
+    if (el.type !== 'node') continue; const tg = el.tags || {}; if (!inTown(tg)) continue;
+    const q = P(el.lat, el.lon); let best = -1, bd = 25 * 25;
+    const cx = Math.floor(q[0] / cell), cy = Math.floor(q[1] / cell);
+    for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) for (const i of grid.get((cx + dx) + ',' + (cy + dy)) || []) { const d = (B[i].p[0] - q[0]) ** 2 + (B[i].p[1] - q[1]) ** 2; if (d < bd) { bd = d; best = i; } }
+    if (best >= 0) { const h = B[best]; h.street = h.street || tg['addr:street']; h.nums.add(tg['addr:housenumber']); }
+    else loose.push({ la: el.lat, lo: el.lon, p: q, b: 'yes', lev: 0, flats: 0, street: tg['addr:street'], nums: new Set([tg['addr:housenumber']]) });
+  }
+  const H = [...B.filter(h => h.street && h.nums.size), ...loose];
+  // Einstufen
+  const cls = h => {
+    if (h.flats >= 3 || MFH.has(h.b)) return 1;
+    if (h.flats > 0 && h.flats <= 2) return 0;
+    if (EFH.has(h.b)) return h.lev >= 4 ? 1 : 0;
+    if (h.lev >= 3) return 1;
+    if (h.lev > 0) return 0;
+    if (h.nums.size >= 3) return 1;
+    return 2;
+  };
+  // Gebiet und Straße zuordnen: nächste Straßeneinheit gleichen Namens
+  const byName = {}; ST.forEach((u, i) => { const nm = u.n.replace(/ \([^)]*\)$/, ''); (byName[nm] = byName[nm] || []).push(i); });
+  const out = []; const c = [0, 0, 0];
+  for (const h of H) {
+    const cand = byName[h.street]; if (!cand) continue;
+    let bi = cand[0], bd = Infinity; for (const i of cand) { const q = P(...ST[i].c); const d = (q[0] - h.p[0]) ** 2 + (q[1] - h.p[1]) ** 2; if (d < bd) { bd = d; bi = i; } }
+    const k = cls(h); c[k]++;
+    out.push([+h.la.toFixed(5), +h.lo.toFixed(5), k, ST[bi].t, bi]);
+  }
+  fs.writeFileSync(`${t.dir}/houses.json`, JSON.stringify(out));
+  const tags = {}; H.forEach(h => tags[h.b] = (tags[h.b] || 0) + 1);
+  stats[t.dir] = { name: t.name, gebaeude: out.length, EFH: c[0], MFH: c[1], unbekannt: c[2], mit_stockwerken: H.filter(h => h.lev > 0).length, typen: Object.entries(tags).sort((a, b) => b[1] - a[1]).slice(0, 8) };
+  console.log('  ', JSON.stringify(stats[t.dir]));
+}
+fs.writeFileSync('houses-summary.json', JSON.stringify(stats, null, 1));
