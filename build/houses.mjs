@@ -18,7 +18,7 @@ const NOWOHN = /^(garage|garages|carport|shed|roof|industrial|commercial|retail|
 
 async function post(q) {
   for (const ep of ['https://overpass-api.de/api/interpreter', 'https://overpass.private.coffee/api/interpreter', 'https://overpass.kumi.systems/api/interpreter']) {
-    for (let i = 0; i < 2; i++) {
+    for (let i = 0; i < 1; i++) {
       try {
         const r = await fetch(ep, { method: 'POST', headers: { 'User-Agent': UA, 'Content-Type': 'application/x-www-form-urlencoded', Accept: 'application/json' }, body: 'data=' + encodeURIComponent(q) });
         if (r.ok) { const j = await r.json(); if (j.elements) return j.elements; }
@@ -30,6 +30,23 @@ async function post(q) {
   throw new Error('Overpass nicht erreichbar');
 }
 
+async function osmApi(bb) {
+  // Rückfall: OSM-API in Kacheln, Ergebnis im Overpass-Format (Gebäude mit Mittelpunkt, Adressknoten)
+  const [s, w, n, e] = bb.split(',').map(Number); const N = new Map(), ways = new Map(), nodes = [];
+  async function tile(w0, s0, e0, n0, d = 0) {
+    let j = null;
+    for (let i = 0; i < 3 && !j; i++) { try { const r = await fetch(`https://api.openstreetmap.org/api/0.6/map.json?bbox=${w0},${s0},${e0},${n0}`, { headers: { 'User-Agent': UA } }); if (r.ok) j = await r.json(); else if (r.status === 400) break; else await sleep(3000); } catch (x) { await sleep(3000); } }
+    if (!j) { if (d < 3) { const mx = (w0 + e0) / 2, my = (s0 + n0) / 2; for (const b of [[w0, s0, mx, my], [mx, s0, e0, my], [w0, my, mx, n0], [mx, my, e0, n0]]) await tile(...b, d + 1); } else console.log('  Kachel fehlt', w0, s0); return; }
+    for (const el of j.elements) { if (el.type === 'node') { N.set(el.id, [el.lat, el.lon]); if (el.tags && el.tags['addr:housenumber'] && el.tags['addr:street']) nodes.push(el); } else if (el.type === 'way' && el.tags && el.tags.building) ways.set(el.id, el); }
+  }
+  for (let x = w; x < e; x += 0.02) for (let y = s; y < n; y += 0.015) await tile(+x.toFixed(4), +y.toFixed(4), +Math.min(e, x + 0.02).toFixed(4), +Math.min(n, y + 0.015).toFixed(4));
+  const out = []; const seen = new Set();
+  for (const nd of nodes) { if (seen.has('n' + nd.id)) continue; seen.add('n' + nd.id); out.push({ type: 'node', id: nd.id, lat: nd.lat, lon: nd.lon, tags: nd.tags }); }
+  for (const wy of ways.values()) { const ps = wy.nodes.map(i => N.get(i)).filter(Boolean); if (!ps.length) continue; out.push({ type: 'way', id: wy.id, tags: wy.tags, center: { lat: ps.reduce((a, p) => a + p[0], 0) / ps.length, lon: ps.reduce((a, p) => a + p[1], 0) / ps.length } }); }
+  console.log('  OSM-API:', out.length);
+  return out;
+}
+
 const stats = {};
 for (const t of towns) {
   if (only && !only.includes(t.dir)) continue;
@@ -38,9 +55,10 @@ for (const t of towns) {
   for (const u of ST) { for (const p of [u.c, ...u.l.flat()]) { s = Math.min(s, p[0]); n = Math.max(n, p[0]); w = Math.min(w, p[1]); e = Math.max(e, p[1]); } }
   const bb = [s - 0.002, w - 0.003, n + 0.002, e + 0.003].map(v => v.toFixed(5)).join(',');
   console.log('==', t.name, bb);
-  const els = await post(`[out:json][timeout:240][bbox:${bb}];
+  let els = null;
+  try { els = await post(`[out:json][timeout:240][bbox:${bb}];
 (way["building"];relation["building"];)->.b; .b out center tags;
-node["addr:housenumber"]["addr:street"]; out tags;`);
+node["addr:housenumber"]["addr:street"]; out tags;`); } catch (x) { console.log('  Overpass aus, nehme OSM-API'); els = await osmApi(bb); }
   await sleep(3000);
   const lat0 = (s + n) / 2, kx = Math.cos(lat0 * Math.PI / 180) * 111320, ky = 110540;
   const P = (la, lo) => [la * ky, lo * kx];
