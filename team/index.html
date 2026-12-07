@@ -224,7 +224,7 @@ async function openMap(town,g,back){
 let tab='plan';
 async function tlHome(t){
  tab=t||tab;
- app.innerHTML=`<div class="top"><h1>Teamleitung<small>${esc(me.name)}</small></h1><button id="lo">Abmelden</button></div>
+ app.innerHTML=`<div class="top"><h1>Teamleitung<small>${esc(me.name)}</small></h1><a href="anleitung.html" style="color:#fff;font-size:14px;margin-right:4px">Anleitung</a><button id="lo">Abmelden</button></div>
  <nav class="tabs"><button data-tab="plan" class="${tab==='plan'?'on':''}">Plan &amp; Freigabe</button><button data-tab="fort" class="${tab==='fort'?'on':''}">Fortschritt</button><button data-tab="team" class="${tab==='team'?'on':''}">Berater</button></nav><main id="tm"><p class="mut">Wird geladen …</p></main>`;
  document.getElementById('lo').onclick=logout;
  app.querySelector('.tabs').onclick=e=>{const b=e.target.closest('button[data-tab]');if(b)tlHome(b.dataset.tab)};
@@ -234,20 +234,24 @@ const gebietOptions=(()=>{let o='<option value="">— frei —</option>';for(con
 
 async function planTab(){
  const tm=document.getElementById('tm');
- const [pf,dy,as]=await Promise.all([sb.from('profiles').select('*').eq('active',true).order('name'),sb.from('days').select('*').gte('day',iso(new Date(Date.now()-7*864e5))).order('day'),sb.from('assignments').select('*').gte('day',iso(new Date(Date.now()-7*864e5)))]);
- if(pf.error||dy.error||as.error)return msg(tm,'err',errText(pf.error||dy.error||as.error));
+ const [pf,dy,as,all]=await Promise.all([sb.from('profiles').select('*').eq('active',true).order('name'),sb.from('days').select('*').gte('day',iso(new Date(Date.now()-7*864e5))).order('day'),sb.from('assignments').select('*').gte('day',iso(new Date(Date.now()-7*864e5))),sb.from('assignments').select('town,gebiet,berater')]);
+ if(pf.error||dy.error||as.error||all.error)return msg(tm,'err',errText(pf.error||dy.error||as.error||all.error));
  const people=pf.data;const days=dy.data;const A={};as.data.forEach(a=>A[a.day+'|'+a.berater]=a);
- let html=`<div class="card pad"><b>So funktioniert die Freigabe</b><p class="mut" style="margin:6px 0 10px">Berater sehen einen Tag erst, wenn du ihn freigibst. Bis dahin kannst du alles umplanen.</p>
+ const nameOf={};pf.data.forEach(p=>nameOf[p.id]=p.name);
+ const holders={};all.data.forEach(a=>{const k=a.town+'|'+a.gebiet;(holders[k]=holders[k]||new Set()).add(a.berater)});
+ const optsFor=(pid,v)=>{let o='<option value="">— frei —</option>';for(const k in TOWNS){o+=`<optgroup label="${esc(TOWNS[k].name)}">`+TOWNS[k].sums.map((a,i)=>{const key=k+'|'+(i+1);const others=[...(holders[key]||[])].filter(b=>b!==pid).map(b=>nameOf[b]||'?');const full=others.length>=2&&key!==v;
+  return `<option value="${key}"${key===v?' selected':''}${full?' disabled':''}>${esc(TOWNS[k].name)} · Gebiet ${i+1} (${a} Adr.)${others.length?(full?' – voll: ':' – mit ')+esc(others.join(', ')):''}</option>`}).join('')+'</optgroup>'}return o};
+ let html=`<div class="card pad"><b>So funktioniert die Freigabe</b><p class="mut" style="margin:6px 0 10px">Berater sehen einen Tag erst, wenn du ihn freigibst. Bis dahin kannst du alles umplanen. Ein Gebiet kann höchstens 2 Beratern zugeteilt werden; in der Auswahl steht dabei, wer es schon hat.</p>
  <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn sec sm" id="vorlage">Planvorlage übernehmen</button><input type="date" id="nd" style="min-height:36px;border:1px solid var(--line);border-radius:10px;padding:0 8px"><button class="btn sec sm" id="addday">Tag hinzufügen</button></div><div id="pm"></div></div>`;
  if(!days.length)html+=`<div class="card pad"><b>Noch keine Tage geplant.</b><p class="mut" style="margin:6px 0 0">Lege zuerst unter „Berater“ alle Zugänge an und übernimm dann die Planvorlage.</p></div>`;
  for(const d of days){
   html+=`<div class="card ${d.day===TODAY?'today':''}"><h2><span>${fmtDay(d.day)}</span>${d.released?'<span class="pill on">Freigegeben</span>':'<span class="pill off">Nicht freigegeben</span>'}<button class="btn ${d.released?'sec':'ok'} sm" data-rel="${d.day}" data-v="${d.released?0:1}">${d.released?'Freigabe zurücknehmen':'Freigeben'}</button></h2>`+
-  people.map(p=>{const a=A[d.day+'|'+p.id];const v=a?a.town+'|'+a.gebiet:'';return `<div class="row"><b>${esc(p.name)}</b><select data-day="${d.day}" data-p="${p.id}" aria-label="Einsatz ${esc(p.name)} am ${d.day}">${gebietOptions.replace(`value="${v}"`,`value="${v}" selected`)}</select>${a&&a.part?`<span class="mut">Tag ${a.part}/${a.parts}</span>`:''}</div>`}).join('')+`</div>`}
+  people.map(p=>{const a=A[d.day+'|'+p.id];const v=a?a.town+'|'+a.gebiet:'';return `<div class="row"><b>${esc(p.name)}</b><select data-day="${d.day}" data-p="${p.id}" aria-label="Einsatz ${esc(p.name)} am ${d.day}">${optsFor(p.id,v)}</select>${a&&a.part?`<span class="mut">Tag ${a.part}/${a.parts}</span>`:''}</div>`}).join('')+`</div>`}
  tm.innerHTML=html;
  const pm=document.getElementById('pm');
  tm.onchange=async e=>{const s=e.target.closest('select[data-day]');if(!s)return;const day=s.dataset.day,p=s.dataset.p;
   const r=s.value?await sb.from('assignments').upsert({day,berater:p,town:s.value.split('|')[0],gebiet:+s.value.split('|')[1],part:null,parts:null},{onConflict:'day,berater'}):await sb.from('assignments').delete().eq('day',day).eq('berater',p);
-  if(r.error)msg(pm,'err',errText(r.error));else s.style.borderColor='#1f9d55'};
+  if(r.error){await planTab();msg(document.getElementById('pm'),'err',errText(r.error))}else{const y=scrollY;await planTab();scrollTo(0,y)}};
  tm.onclick=async e=>{
   const rb=e.target.closest('button[data-rel]');
   if(rb){const v=rb.dataset.v==='1';const r=await sb.from('days').update({released:v,released_at:v?new Date().toISOString():null}).eq('day',rb.dataset.rel);if(r.error)return msg(pm,'err',errText(r.error));return planTab()}

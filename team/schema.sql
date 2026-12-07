@@ -145,3 +145,19 @@ alter table public.vorlage enable row level security;
 drop policy if exists vorlage_select on public.vorlage;
 create policy vorlage_select on public.vorlage for select to authenticated using (public.is_tl());
 grant select on public.vorlage to authenticated;
+
+-- Regel: ein Gebiet höchstens an 2 verschiedene Berater
+create or replace function public.check_gebiet_limit() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare n int; wer text;
+begin
+  select count(distinct a.berater), string_agg(distinct p.name, ', ') into n, wer
+  from assignments a join profiles p on p.id = a.berater
+  where a.town = new.town and a.gebiet = new.gebiet and a.berater <> new.berater and (tg_op = 'INSERT' or a.id <> new.id);
+  if n >= 2 then
+    raise exception 'Gebiet % ist schon an zwei Berater vergeben (%).', new.gebiet, wer;
+  end if;
+  return new;
+end $$;
+drop trigger if exists gebiet_limit on public.assignments;
+create trigger gebiet_limit before insert or update on public.assignments for each row execute function public.check_gebiet_limit();
