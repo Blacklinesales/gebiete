@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Blackline Team · Gebiete</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<style>
+:root{--ink:#16191d;--mut:#5d646c;--line:#e2ded5;--bg:#f6f4ef;--paper:#fff;--acc:#1240e0;--ok:#1f9d55;--bad:#e0312b;--c:#2f5bd8}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.top{background:var(--ink);color:#fff;padding:calc(14px + env(safe-area-inset-top)) 16px 12px;display:flex;align-items:center;gap:12px}
+.top h1{font-size:19px;margin:0;flex:1;min-width:0}
+.top small{display:block;color:#c9ced4;font-size:13px;font-weight:400}
+.top button{background:none;border:1px solid #555c64;color:#fff;border-radius:10px;min-height:40px;padding:0 12px}
+.tabs{display:flex;gap:6px;padding:10px 12px;background:var(--paper);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5;overflow-x:auto}
+.tabs button{flex:none;border:1px solid var(--line);background:none;border-radius:999px;padding:9px 16px;font-weight:600}
+.tabs button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+main{max-width:900px;margin:0 auto;padding:12px 12px 60px}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:14px;margin:10px 0;overflow:hidden}
+.card h2{margin:0;font-size:16px;padding:10px 14px;background:#f1efe9;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.card h2 span{flex:1}
+.card.today{border:2px solid var(--acc)}
+.pad{padding:14px}
+.row{display:flex;align-items:center;gap:10px;padding:8px 14px;border-top:1px solid var(--line);flex-wrap:wrap}
+.row b{min-width:90px}
+.row select{flex:1;min-width:180px;min-height:42px;border:1px solid var(--line);border-radius:10px;padding:0 10px;background:var(--paper)}
+.btn{border:0;border-radius:12px;min-height:46px;padding:0 16px;font-weight:600;background:var(--ink);color:#fff}
+.btn.sec{background:var(--paper);color:var(--ink);border:1px solid var(--line)}
+.btn.ok{background:var(--ok)}
+.btn.sm{min-height:36px;padding:0 12px;font-size:14px;border-radius:10px}
+.field{display:flex;flex-direction:column;gap:4px;margin:0 0 12px}
+.field label{font-size:14px;font-weight:600}
+.field input,.field select{min-height:48px;border:1px solid var(--line);border-radius:12px;padding:0 14px;font-size:17px;background:var(--paper)}
+.msg{padding:10px 12px;border-radius:10px;margin:10px 0;font-size:15px}
+.msg.err{background:#fde2e1;color:#8b1a14}.msg.info{background:#e3ebfd;color:#123c9c}.msg.okm{background:#ddf3e4;color:#14532d}
+.login{max-width:380px;margin:8vh auto;padding:0 16px}
+.login h1{font-size:28px;margin:0 0 4px}.login p{color:var(--mut);margin:0 0 20px}
+.mut{color:var(--mut);font-size:14px}
+.pill{display:inline-block;padding:2px 10px;border-radius:999px;font-size:13px;font-weight:600;background:#eee}
+.pill.on{background:#ddf3e4;color:#14532d}.pill.off{background:#fde9d3;color:#7a3e05}
+.bar{height:8px;border-radius:4px;background:#ebe8e1;overflow:hidden;margin-top:6px}.bar>div{height:100%;background:var(--ok)}
+.einsatz{display:flex;align-items:center;gap:12px;padding:14px}
+.einsatz .dot{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:700;flex:none}
+.einsatz div.t{flex:1;min-width:0}.einsatz b{display:block;font-size:17px}
+table{width:100%;border-collapse:collapse;font-size:15px}td,th{padding:8px 10px;border-top:1px solid var(--line);text-align:left}th{font-size:13px;color:var(--mut);font-weight:600}
+/* Karte */
+#mv{position:fixed;inset:0;z-index:50;background:#ddd}
+#mv .map{position:absolute;inset:0}
+.mbar{position:absolute;left:10px;right:10px;top:calc(10px + env(safe-area-inset-top));z-index:500;display:flex;gap:8px}
+.chip{flex:1;min-width:0;background:var(--paper);border-radius:14px;padding:8px 12px;box-shadow:0 2px 10px rgba(0,0,0,.18)}
+.chip b{display:block}.chip span{color:var(--mut);font-size:14px}
+.fb{border:0;background:var(--paper);border-radius:14px;min-height:48px;padding:0 14px;font-weight:600;box-shadow:0 2px 10px rgba(0,0,0,.18)}
+.fb.dark{background:var(--ink);color:#fff}
+.mpanel{position:absolute;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:500;display:flex;flex-direction:column;gap:8px}
+.status{background:var(--paper);border-radius:14px;padding:11px 14px;box-shadow:0 2px 10px rgba(0,0,0,.18);border-left:8px solid #999}
+.status.in{border-left-color:var(--ok)}.status.out{border-left-color:var(--bad)}.status small{display:block;color:var(--mut);font-size:13px}
+.mrow{display:flex;gap:8px}.mrow .fb{flex:1}
+.sheet{position:absolute;inset:auto 0 0 0;max-height:72%;z-index:600;background:var(--paper);border-radius:18px 18px 0 0;box-shadow:0 -4px 20px rgba(0,0,0,.25);display:none;flex-direction:column;padding-bottom:env(safe-area-inset-bottom)}
+.sheet.on{display:flex}
+.sheet header{display:flex;justify-content:space-between;align-items:center;padding:10px 16px;border-bottom:1px solid var(--line);font-weight:700}
+.sheet ul{list-style:none;margin:0;padding:0;overflow:auto}
+.sheet li{display:flex;align-items:center;gap:10px;padding:6px 12px 6px 14px;border-bottom:1px solid var(--line)}
+.sheet li input{width:26px;height:26px;flex:none;accent-color:var(--ok)}
+.sheet li button{flex:1;text-align:left;border:0;background:none;min-height:44px;font-size:16px}
+.sheet li.dn button{text-decoration:line-through;color:var(--mut)}
+.sheet li small{color:var(--mut);white-space:nowrap}
+.me{width:20px;height:20px;border-radius:50%;background:#1a73e8;border:3px solid #fff;box-shadow:0 0 0 2px rgba(26,115,232,.35),0 1px 4px rgba(0,0,0,.4)}
+.pbtn{margin-top:8px;border:0;border-radius:8px;background:var(--ok);color:#fff;font-weight:600;padding:8px 12px}
+</style>
+</head>
+<body>
+<div id="app"><div class="login"><h1>Blackline Team</h1><p>Wird geladen …</p></div></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="config.js"></script>
+<script src="daten.js"></script>
+<script>
+{
+const DOMAIN='team.blacklinesales.com';
+const COL=["#e0312b","#1f9d55","#2f5bd8","#f08a17","#8e3bc4","#0fa3b8","#d6339b","#8a5a24","#6f7d12","#1d2b7a"];
+const colOf=g=>g<=COL.length?COL[g-1]:`hsl(${Math.round(((g-1)*137.5)%360)} ${(g-1)%2?62:72}% ${(g-1)%3?38:46}%)`;
+const WD=['Sonntag','Montag','Dienstag','Mittwoch','Donnerstag','Freitag','Samstag'];
+const app=document.getElementById('app');
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const TODAY=iso(new Date());
+const fmtDay=d=>{const [y,m,dd]=d.split('-');const w=new Date(+y,+m-1,+dd).getDay();return WD[w]+', '+(+dd)+'.'+(+m)+'.'+(y!==TODAY.slice(0,4)?y:'')};
+const loginToEmail=l=>l.toLowerCase().trim().replace(/ä/g,'ae').replace(/ö/g,'oe').replace(/ü/g,'ue').replace(/ß/g,'ss').replace(/[^a-z0-9._-]/g,'')+'@'+DOMAIN;
+const slugName=n=>n.toLowerCase().trim().replace(/ä/g,'ae').replace(/ö/g,'oe').replace(/ü/g,'ue').replace(/ß/g,'ss').replace(/[^a-z0-9]+/g,'.').replace(/^\.|\.$/g,'');
+const townName=k=>(TOWNS[k]||{}).name||k;
+const SITE=location.origin+location.pathname;
+
+if(!window.SUPABASE_URL||!window.SUPABASE_KEY){app.innerHTML='<div class="login"><h1>Blackline Team</h1><p>Der Teambereich wird gerade eingerichtet.</p></div>';throw new Error('nicht eingerichtet')}
+const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+let me=null,uid=null;
+
+function msg(el,type,text){el.innerHTML=`<div class="msg ${type}">${esc(text)}</div>`}
+function errText(e){const m=(e&&(e.message||e.error_description))||String(e);if(/Invalid login/i.test(m))return 'Benutzername oder PIN falsch.';if(/already registered/i.test(m))return 'Diesen Benutzernamen gibt es schon.';if(/Email not confirmed/i.test(m))return 'Konto nicht bestätigt. In Supabase muss „Confirm email“ ausgeschaltet sein.';return m}
+
+// ---------- Anmeldung ----------
+async function start(){
+ const {data:{session}}=await sb.auth.getSession();
+ if(!session)return showLogin();
+ uid=session.user.id;
+ const {data:p,error}=await sb.from('profiles').select('*').eq('id',uid).maybeSingle();
+ if(error){app.innerHTML=`<div class="login"><div class="msg err">${esc(errText(error))}</div></div>`;return}
+ if(!p){const {data:has}=await sb.rpc('has_teamleader');if(!has)return showClaim();return showNoAccess('Für dieses Konto ist kein Zugang angelegt.')}
+ if(!p.active)return showNoAccess('Dein Zugang ist gesperrt. Bitte beim Teamleiter melden.');
+ me=p;
+ if(me.role==='teamleiter')tlHome('plan');else beraterHome();
+}
+function showNoAccess(t){app.innerHTML=`<div class="login"><h1>Blackline Team</h1><div class="msg err">${esc(t)}</div><button class="btn sec" id="lo">Abmelden</button></div>`;document.getElementById('lo').onclick=logout}
+async function logout(){await sb.auth.signOut();me=null;uid=null;showLogin()}
+async function showLogin(){
+ app.innerHTML=`<div class="login"><h1>Blackline Team</h1><p>Melde dich mit deinem Benutzernamen und deiner PIN an.</p>
+ <form id="lf"><div class="field"><label for="lu">Benutzername</label><input id="lu" autocomplete="username" autocapitalize="none" required></div>
+ <div class="field"><label for="lp">PIN</label><input id="lp" type="password" inputmode="numeric" autocomplete="current-password" required></div>
+ <button class="btn" style="width:100%">Anmelden</button><div id="lm"></div></form><div id="setup"></div></div>`;
+ document.getElementById('lf').onsubmit=async e=>{e.preventDefault();const m=document.getElementById('lm');msg(m,'info','Anmeldung läuft …');
+  const {error}=await sb.auth.signInWithPassword({email:loginToEmail(document.getElementById('lu').value),password:document.getElementById('lp').value});
+  if(error)return msg(m,'err',errText(error));start()};
+ const {data:has}=await sb.rpc('has_teamleader');
+ if(has===false)document.getElementById('setup').innerHTML=`<div class="msg info">Noch kein Teamleiter angelegt. <a href="#" id="su">Ersteinrichtung starten</a></div>`,document.getElementById('su').onclick=e=>{e.preventDefault();showSetup()};
+}
+function showSetup(){
+ app.innerHTML=`<div class="login"><h1>Ersteinrichtung</h1><p>Lege das Konto des Teamleiters an. Danach legt er alle Berater selbst an.</p>
+ <form id="sf"><div class="field"><label for="sn">Name</label><input id="sn" required></div>
+ <div class="field"><label for="su2">Benutzername</label><input id="su2" autocapitalize="none" required></div>
+ <div class="field"><label for="sp">PIN (mindestens 6 Ziffern)</label><input id="sp" type="password" inputmode="numeric" minlength="6" required></div>
+ <button class="btn" style="width:100%">Teamleiter anlegen</button><div id="sm"></div></form></div>`;
+ document.getElementById('sn').oninput=e=>{document.getElementById('su2').value=slugName(e.target.value)};
+ document.getElementById('sf').onsubmit=async e=>{e.preventDefault();const m=document.getElementById('sm');msg(m,'info','Wird angelegt …');
+  const name=document.getElementById('sn').value.trim(),login=document.getElementById('su2').value.trim().toLowerCase(),pin=document.getElementById('sp').value;
+  const {data,error}=await sb.auth.signUp({email:loginToEmail(login),password:pin});
+  if(error)return msg(m,'err',errText(error));
+  if(!data.session)return msg(m,'err','Konto angelegt, aber nicht aktiv. In Supabase muss „Confirm email“ ausgeschaltet sein.');
+  const r=await sb.rpc('claim_first_teamleader',{p_name:name,p_login:login});
+  if(r.error)return msg(m,'err',errText(r.error));start()};
+}
+function showClaim(){showSetup()}
+
+// ---------- Berater ----------
+async function beraterHome(){
+ app.innerHTML=`<div class="top"><h1>Hallo ${esc(me.name)}<small>Deine freigegebenen Einsätze</small></h1><button id="lo">Abmelden</button></div><main id="bm"><p class="mut">Wird geladen …</p></main>`;
+ document.getElementById('lo').onclick=logout;
+ const {data,error}=await sb.from('assignments').select('*').gte('day',TODAY).order('day');
+ const bm=document.getElementById('bm');
+ if(error)return msg(bm,'err',errText(error));
+ if(!data.length){bm.innerHTML=`<div class="card pad"><b>Noch nichts freigegeben.</b><p class="mut" style="margin:6px 0 0">Dein Teamleiter gibt deine Einsätze frei. Schau später noch einmal rein.</p></div>`;return}
+ bm.innerHTML=data.map(a=>`<div class="card ${a.day===TODAY?'today':''}"><h2><span>${fmtDay(a.day)}</span>${a.day===TODAY?'<span class="pill on">Heute</span>':''}</h2>
+  <div class="einsatz"><div class="dot" style="background:${colOf(a.gebiet)}">${a.gebiet}</div><div class="t"><b>${esc(townName(a.town))} · Gebiet ${a.gebiet}</b><span class="mut">${a.part?`Tag ${a.part} von ${a.parts}`:''}</span></div>
+  <button class="btn" data-t="${esc(a.town)}" data-g="${a.gebiet}">Karte</button></div></div>`).join('');
+ bm.onclick=e=>{const b=e.target.closest('button[data-t]');if(b)openMap(b.dataset.t,+b.dataset.g,beraterHome)};
+}
+
+// ---------- Karte ----------
+const townCache={};
+async function townData(k){if(!townCache[k]){const r=await fetch(TOWNS[k].path);townCache[k]=await r.json()}return townCache[k]}
+let mapCtx=null;
+async function openMap(town,g,back){
+ const host=document.createElement('div');host.id='mv';host.innerHTML='<div class="map"></div><div class="mbar"><button class="fb" id="mback">‹ Zurück</button><div class="chip" id="mchip"><b>Wird geladen …</b></div><button class="fb" id="mlay">Satellit</button></div>';
+ document.body.appendChild(host);
+ const ST=await townData(town);
+ const {data:pr}=await sb.from('progress').select('street').eq('town',town).eq('gebiet',g);
+ const done=new Set((pr||[]).map(x=>x.street));
+ const map=L.map(host.querySelector('.map'),{zoomControl:false});
+ const osm=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap-Mitwirkende'}).addTo(map);
+ const sat=L.layerGroup([L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,attribution:'Luftbild © Esri'}),L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}',{maxZoom:19})]);
+ let satOn=false;const layers=L.layerGroup().addTo(map);
+ const mine=ST.filter(s=>s.t===g);
+ const nav=s=>`https://www.google.com/maps/dir/?api=1&destination=${s.c[0]},${s.c[1]}&travelmode=walking`;
+ const pop=s=>`<b>${esc(s.n)}</b><br>${s.a} Adressen${done.has(s.n)?' · <b style="color:#1f9d55">erledigt</b>':''}<br><a href="${nav(s)}">Hinlaufen mit Google Maps</a><br><button class="pbtn" data-n="${esc(s.n)}">${done.has(s.n)?'Wieder öffnen':'Als erledigt abhaken'}</button>`;
+ function drawLayers(){layers.clearLayers();
+  for(const s of ST){const own=s.t===g,dn=own&&done.has(s.n),col=dn?'#8a9099':colOf(s.t);
+   if(!s.l.length){L.circleMarker(s.c,{radius:own?8:4,color:col,weight:3,fillOpacity:own?.6:.15,opacity:own?.95:.25,interactive:own}).addTo(layers).bindPopup(()=>pop(s));continue}
+   if(own&&!dn)L.polyline(s.l,{color:col,weight:20,opacity:.28,lineCap:'round',interactive:false}).addTo(layers);
+   const pl=L.polyline(s.l,{color:col,weight:own?6:2,opacity:own?.95:.25,lineCap:'round',dashArray:dn?'1 9':null,interactive:own}).addTo(layers);if(own)pl.bindPopup(()=>pop(s))}}
+ function drawUI(){
+  const adr=mine.reduce((x,s)=>x+s.a,0),dnS=mine.filter(s=>done.has(s.n)),pct=adr?Math.round(dnS.reduce((x,s)=>x+s.a,0)/adr*100):0;
+  host.querySelector('#mchip').innerHTML=`<b>${esc(townName(town))} · Gebiet ${g}</b><span>${dnS.length} von ${mine.length} Straßen · ${pct} %</span><div class="bar"><div style="width:${pct}%"></div></div>`;
+  let pn=host.querySelector('.mpanel');const open=host.querySelector('.sheet')?.classList.contains('on');const keep=host.querySelector('#mst')?.outerHTML;
+  host.querySelectorAll('.mpanel,.sheet').forEach(x=>x.remove());
+  const list=[...mine].sort((a,b)=>(done.has(a.n)-done.has(b.n))||a.n.localeCompare(b.n,'de'));
+  host.insertAdjacentHTML('beforeend',`<div class="mpanel"><div class="status" id="mst">Standort wird gesucht …<small>Bitte den Standortzugriff erlauben.</small></div><div class="mrow"><button class="fb dark" id="mme">Wo bin ich?</button><button class="fb" id="mls">Meine Straßen (${mine.length-dnS.length} offen)</button></div></div>
+  <div class="sheet ${open?'on':''}"><header>${dnS.length} von ${mine.length} erledigt<button class="fb" id="mcl" style="box-shadow:none;min-height:40px">Schließen</button></header><ul>${list.map(s=>`<li class="${done.has(s.n)?'dn':''}"><input type="checkbox" data-n="${esc(s.n)}" ${done.has(s.n)?'checked':''} aria-label="${esc(s.n)} erledigt"><button data-z="${esc(s.n)}">${esc(s.n)}</button><small>${s.a} Adr.</small></li>`).join('')}</ul></div>`);
+  if(keep)host.querySelector('#mst').outerHTML=keep;
+  host.querySelector('#mme').onclick=()=>{if(pos)map.setView(pos,18)};
+  host.querySelector('#mls').onclick=()=>host.querySelector('.sheet').classList.add('on');
+  host.querySelector('#mcl').onclick=()=>host.querySelector('.sheet').classList.remove('on');
+  const sh=host.querySelector('.sheet');
+  sh.onchange=e=>{const c=e.target.closest('input[data-n]');if(c)toggle(c.dataset.n)};
+  sh.onclick=e=>{const b=e.target.closest('button[data-z]');if(!b)return;const s=mine.find(x=>x.n===b.dataset.z);sh.classList.remove('on');map.fitBounds(L.latLngBounds(s.l.flat().length?s.l.flat():[s.c]),{maxZoom:18,padding:[60,60]})};
+ }
+ async function toggle(n){const was=done.has(n);was?done.delete(n):done.add(n);drawLayers();drawUI();check();
+  const r=was?await sb.from('progress').delete().eq('town',town).eq('gebiet',g).eq('street',n):await sb.from('progress').insert({town,gebiet:g,street:n,done_by:uid});
+  if(r.error&&!/duplicate/i.test(r.error.message)){was?done.add(n):done.delete(n);drawLayers();drawUI();alertBox('Konnte nicht gespeichert werden: '+errText(r.error))}}
+ function alertBox(t){const st=host.querySelector('#mst');if(st){st.className='status out';st.innerHTML=esc(t)}}
+ map.on('popupopen',e=>{const b=e.popup.getElement().querySelector('.pbtn');if(b)b.onclick=()=>{toggle(b.dataset.n);map.closePopup()}});
+ drawLayers();drawUI();
+ const bounds=[];mine.forEach(s=>s.l.length?s.l.forEach(l=>l.forEach(p=>bounds.push(p))):bounds.push(s.c));
+ if(bounds.length)map.fitBounds(bounds,{paddingTopLeft:[20,90],paddingBottomRight:[20,170]});
+ host.querySelector('#mlay').onclick=e=>{satOn=!satOn;if(satOn){map.removeLayer(osm);sat.addTo(map)}else{map.removeLayer(sat);osm.addTo(map)}e.target.textContent=satOn?'Karte':'Satellit'};
+ // GPS
+ let pos=null,mk=null,ac=null,watch=null;
+ const seg=(p,a,b)=>{const kx=Math.cos(p[0]*Math.PI/180)*111320,ky=110540;const ax=(a[1]-p[1])*kx,ay=(a[0]-p[0])*ky,bx=(b[1]-p[1])*kx,by=(b[0]-p[0])*ky;const dx=bx-ax,dy=by-ay,l=dx*dx+dy*dy;let t=l?-(ax*dx+ay*dy)/l:0;t=Math.max(0,Math.min(1,t));return Math.hypot(ax+t*dx,ay+t*dy)};
+ const nearest=f=>{let best=null,bd=1e9;for(const s of ST){if(f&&!f(s))continue;if(!s.l.length){const d=seg(pos,s.c,s.c);if(d<bd){bd=d;best=s}}for(const l of s.l)for(let i=1;i<l.length;i++){const d=seg(pos,l[i-1],l[i]);if(d<bd){bd=d;best=s}}}return[best,bd]};
+ function setSt(c,t,s){const el=host.querySelector('#mst');if(el){el.className='status '+c;el.innerHTML=esc(t)+'<small>'+esc(s)+'</small>'}}
+ function check(){if(!pos)return;const [s,d]=nearest();
+  if(s&&d<45&&s.t===g)return setSt('in','Du bist richtig: '+s.n,done.has(s.n)?'Diese Straße ist schon abgehakt.':s.a+' Adressen · noch offen');
+  const [m,dm]=nearest(x=>x.t===g);setSt('out',s&&d<45?'Du bist in '+s.n+' (nicht dein Gebiet)':'Du bist außerhalb deines Gebiets',m?'Nächste Straße von dir: '+m.n+', ca. '+(dm<1000?Math.round(dm/10)*10+' m':(dm/1000).toFixed(1).replace('.',',')+' km'):'')}
+ if('geolocation' in navigator)watch=navigator.geolocation.watchPosition(p=>{pos=[p.coords.latitude,p.coords.longitude];
+  if(!mk){mk=L.marker(pos,{icon:L.divIcon({className:'',html:'<div class="me"></div>',iconSize:[20,20],iconAnchor:[10,10]}),interactive:false,zIndexOffset:1000}).addTo(map);ac=L.circle(pos,{radius:p.coords.accuracy,color:'#1a73e8',weight:1,fillOpacity:.1,interactive:false}).addTo(map)}else{mk.setLatLng(pos);ac.setLatLng(pos).setRadius(p.coords.accuracy)}check()},
+  err=>setSt('out','Kein Standort',err.code===1?'Standortzugriff wurde abgelehnt. In den Browser-Einstellungen erlauben.':'Standort konnte nicht ermittelt werden.'),{enableHighAccuracy:true,maximumAge:5000,timeout:20000});
+ else setSt('out','Standort nicht verfügbar','');
+ host.querySelector('#mback').onclick=()=>{if(watch!==null)navigator.geolocation.clearWatch(watch);map.remove();host.remove();back&&back()};
+}
+
+// ---------- Teamleiter ----------
+let tab='plan';
+async function tlHome(t){
+ tab=t||tab;
+ app.innerHTML=`<div class="top"><h1>Teamleitung<small>${esc(me.name)}</small></h1><button id="lo">Abmelden</button></div>
+ <nav class="tabs"><button data-tab="plan" class="${tab==='plan'?'on':''}">Plan &amp; Freigabe</button><button data-tab="fort" class="${tab==='fort'?'on':''}">Fortschritt</button><button data-tab="team" class="${tab==='team'?'on':''}">Berater</button></nav><main id="tm"><p class="mut">Wird geladen …</p></main>`;
+ document.getElementById('lo').onclick=logout;
+ app.querySelector('.tabs').onclick=e=>{const b=e.target.closest('button[data-tab]');if(b)tlHome(b.dataset.tab)};
+ if(tab==='plan')planTab();else if(tab==='fort')fortTab();else teamTab();
+}
+const gebietOptions=(()=>{let o='<option value="">— frei —</option>';for(const k in TOWNS){o+=`<optgroup label="${esc(TOWNS[k].name)}">`+TOWNS[k].sums.map((a,i)=>`<option value="${k}|${i+1}">${esc(TOWNS[k].name)} · Gebiet ${i+1} (${a} Adr.)</option>`).join('')+'</optgroup>'}return o})();
+
+async function planTab(){
+ const tm=document.getElementById('tm');
+ const [pf,dy,as]=await Promise.all([sb.from('profiles').select('*').eq('active',true).order('name'),sb.from('days').select('*').gte('day',iso(new Date(Date.now()-7*864e5))).order('day'),sb.from('assignments').select('*').gte('day',iso(new Date(Date.now()-7*864e5)))]);
+ if(pf.error||dy.error||as.error)return msg(tm,'err',errText(pf.error||dy.error||as.error));
+ const people=pf.data;const days=dy.data;const A={};as.data.forEach(a=>A[a.day+'|'+a.berater]=a);
+ let html=`<div class="card pad"><b>So funktioniert die Freigabe</b><p class="mut" style="margin:6px 0 10px">Berater sehen einen Tag erst, wenn du ihn freigibst. Bis dahin kannst du alles umplanen.</p>
+ <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn sec sm" id="vorlage">Planvorlage übernehmen</button><input type="date" id="nd" style="min-height:36px;border:1px solid var(--line);border-radius:10px;padding:0 8px"><button class="btn sec sm" id="addday">Tag hinzufügen</button></div><div id="pm"></div></div>`;
+ if(!days.length)html+=`<div class="card pad"><b>Noch keine Tage geplant.</b><p class="mut" style="margin:6px 0 0">Lege zuerst unter „Berater“ alle Zugänge an und übernimm dann die Planvorlage.</p></div>`;
+ for(const d of days){
+  html+=`<div class="card ${d.day===TODAY?'today':''}"><h2><span>${fmtDay(d.day)}</span>${d.released?'<span class="pill on">Freigegeben</span>':'<span class="pill off">Nicht freigegeben</span>'}<button class="btn ${d.released?'sec':'ok'} sm" data-rel="${d.day}" data-v="${d.released?0:1}">${d.released?'Freigabe zurücknehmen':'Freigeben'}</button></h2>`+
+  people.map(p=>{const a=A[d.day+'|'+p.id];const v=a?a.town+'|'+a.gebiet:'';return `<div class="row"><b>${esc(p.name)}</b><select data-day="${d.day}" data-p="${p.id}" aria-label="Einsatz ${esc(p.name)} am ${d.day}">${gebietOptions.replace(`value="${v}"`,`value="${v}" selected`)}</select>${a&&a.part?`<span class="mut">Tag ${a.part}/${a.parts}</span>`:''}</div>`}).join('')+`</div>`}
+ tm.innerHTML=html;
+ const pm=document.getElementById('pm');
+ tm.onchange=async e=>{const s=e.target.closest('select[data-day]');if(!s)return;const day=s.dataset.day,p=s.dataset.p;
+  const r=s.value?await sb.from('assignments').upsert({day,berater:p,town:s.value.split('|')[0],gebiet:+s.value.split('|')[1],part:null,parts:null},{onConflict:'day,berater'}):await sb.from('assignments').delete().eq('day',day).eq('berater',p);
+  if(r.error)msg(pm,'err',errText(r.error));else s.style.borderColor='#1f9d55'};
+ tm.onclick=async e=>{
+  const rb=e.target.closest('button[data-rel]');
+  if(rb){const v=rb.dataset.v==='1';const r=await sb.from('days').update({released:v,released_at:v?new Date().toISOString():null}).eq('day',rb.dataset.rel);if(r.error)return msg(pm,'err',errText(r.error));return planTab()}
+  if(e.target.id==='addday'){const v=document.getElementById('nd').value;if(!v)return msg(pm,'err','Bitte ein Datum wählen.');const r=await sb.from('days').upsert({day:v},{onConflict:'day',ignoreDuplicates:true});if(r.error)return msg(pm,'err',errText(r.error));return planTab()}
+  if(e.target.id==='vorlage'){
+   msg(pm,'info','Wird übernommen …');
+   const vr=await sb.from('vorlage').select('*').gte('day',TODAY).order('day');
+   if(vr.error)return msg(pm,'err',errText(vr.error));
+   if(!vr.data.length)return msg(pm,'err','Keine Planvorlage vorhanden.');
+   const byName={};people.forEach(p=>byName[p.name.trim().toLowerCase()]=p);
+   const miss=[...new Set(vr.data.map(v=>v.slot).filter(n=>!byName[n.toLowerCase()]))];
+   const daysRows=[...new Set(vr.data.map(v=>v.day))].map(d=>({day:d}));
+   const rows=vr.data.filter(v=>byName[v.slot.toLowerCase()]&&!A[v.day+'|'+byName[v.slot.toLowerCase()].id]).map(v=>({day:v.day,berater:byName[v.slot.toLowerCase()].id,town:v.town,gebiet:v.gebiet,part:v.part,parts:v.parts}));
+   let r=await sb.from('days').upsert(daysRows,{onConflict:'day',ignoreDuplicates:true});
+   if(!r.error&&rows.length)r=await sb.from('assignments').upsert(rows,{onConflict:'day,berater',ignoreDuplicates:true});
+   if(r.error)return msg(pm,'err',errText(r.error));
+   await planTab();msg(document.getElementById('pm'),miss.length?'info':'okm',`${rows.length} Einsätze übernommen.`+(miss.length?` Ohne Zugang, daher nicht eingeplant: ${miss.join(', ')}. Diese Namen unter „Berater“ anlegen und die Vorlage noch einmal übernehmen.`:''));
+  }};
+}
+
+async function fortTab(){
+ const tm=document.getElementById('tm');
+ const [pr,as,pf]=await Promise.all([sb.from('progress').select('*'),sb.from('assignments').select('*'),sb.from('profiles').select('id,name')]);
+ if(pr.error||as.error)return msg(tm,'err',errText(pr.error||as.error));
+ const nm={};(pf.data||[]).forEach(p=>nm[p.id]=p.name);
+ const keys=new Map();as.data.forEach(a=>{const k=a.town+'|'+a.gebiet;if(!keys.has(k))keys.set(k,new Set());keys.get(k).add(nm[a.berater]||'?')});
+ pr.data.forEach(p=>{const k=p.town+'|'+p.gebiet;if(!keys.has(k))keys.set(k,new Set())});
+ if(!keys.size){tm.innerHTML='<div class="card pad"><b>Noch kein Fortschritt.</b><p class="mut" style="margin:6px 0 0">Sobald Gebiete eingeplant sind und Berater Straßen abhaken, siehst du es hier.</p></div>';return}
+ const towns=[...new Set([...keys.keys()].map(k=>k.split('|')[0]))];
+ await Promise.all(towns.map(townData));
+ const doneBy={};pr.data.forEach(p=>{(doneBy[p.town+'|'+p.gebiet]=doneBy[p.town+'|'+p.gebiet]||[]).push(p)});
+ let html='';
+ for(const t of Object.keys(TOWNS).filter(t=>towns.includes(t))){
+  const ST=townCache[t];const gs=[...keys.keys()].filter(k=>k.startsWith(t+'|')).map(k=>+k.split('|')[1]).sort((a,b)=>a-b);
+  html+=`<div class="card"><h2><span>${esc(TOWNS[t].name)}</span></h2><table><tr><th>Gebiet</th><th>Berater</th><th style="width:45%">Straßen erledigt</th><th></th></tr>`+gs.map(g=>{
+   const streets=ST.filter(s=>s.t===g),tot=streets.length,d=(doneBy[t+'|'+g]||[]).length,pct=tot?Math.round(d/tot*100):0;
+   return `<tr><td><b>${g}</b></td><td>${esc([...(keys.get(t+'|'+g)||[])].join(', '))}</td><td>${d} von ${tot} · ${pct} %<div class="bar"><div style="width:${pct}%"></div></div></td><td><button class="btn sec sm" data-t="${t}" data-g="${g}">Karte</button></td></tr>`}).join('')+`</table></div>`}
+ tm.innerHTML=html;
+ tm.onclick=e=>{const b=e.target.closest('button[data-t]');if(b)openMap(b.dataset.t,+b.dataset.g,()=>tlHome('fort'))};
+}
+
+async function teamTab(){
+ const tm=document.getElementById('tm');
+ const {data,error}=await sb.from('profiles').select('*').order('name');
+ if(error)return msg(tm,'err',errText(error));
+ const pin=()=>String(Math.floor(100000+Math.random()*900000));
+ tm.innerHTML=`<div class="card pad"><b>Neuen Zugang anlegen</b><form id="nf" style="margin-top:10px">
+ <div class="field"><label for="nn">Name</label><input id="nn" required></div>
+ <div class="field"><label for="nl">Benutzername</label><input id="nl" autocapitalize="none" required></div>
+ <div class="field"><label for="np">PIN</label><input id="np" inputmode="numeric" minlength="6" required value="${pin()}"></div>
+ <div class="field"><label for="nr">Rolle</label><select id="nr"><option value="berater">Berater</option><option value="teamleiter">Teamleiter</option></select></div>
+ <button class="btn">Zugang anlegen</button><div id="nm"></div></form></div>
+ <div class="card"><h2><span>Alle Zugänge (${data.length})</span></h2><table><tr><th>Name</th><th>Benutzername</th><th>Rolle</th><th>Status</th><th></th></tr>${data.map(p=>`<tr><td><b>${esc(p.name)}</b></td><td>${esc(p.login)}</td><td>${p.role==='teamleiter'?'Teamleiter':'Berater'}</td><td>${p.active?'<span class="pill on">aktiv</span>':'<span class="pill off">gesperrt</span>'}</td>
+ <td style="white-space:nowrap">${p.id===uid?'':`<button class="btn sec sm" data-act="${p.id}" data-v="${p.active?0:1}">${p.active?'Sperren':'Freischalten'}</button> <button class="btn sec sm" data-pin="${p.id}" data-name="${esc(p.name)}" data-login="${esc(p.login)}">Neue PIN</button>`}</td></tr>`).join('')}</table><div class="pad" id="tmm"></div></div>`;
+ document.getElementById('nn').oninput=e=>{document.getElementById('nl').value=slugName(e.target.value)};
+ const share=(name,login,p)=>`Hallo ${name}, dein Zugang zum Blackline-Teambereich:\n${SITE}\nBenutzername: ${login}\nPIN: ${p}\nBitte die PIN nicht weitergeben.`;
+ const showCopy=(el,text)=>{el.innerHTML=`<div class="msg okm">Fertig. Diese Nachricht kannst du dem Berater per WhatsApp schicken:</div><pre style="white-space:pre-wrap;background:#f1efe9;padding:10px;border-radius:10px;margin:0 0 8px">${esc(text)}</pre><button class="btn sec sm" id="cp">Nachricht kopieren</button>`;
+  document.getElementById('cp').onclick=async()=>{try{await navigator.clipboard.writeText(text);document.getElementById('cp').textContent='Kopiert'}catch(e){document.getElementById('cp').textContent='Bitte von Hand markieren und kopieren'}}};
+ document.getElementById('nf').onsubmit=async e=>{e.preventDefault();const m=document.getElementById('nm');
+  const name=document.getElementById('nn').value.trim(),login=document.getElementById('nl').value.trim().toLowerCase(),p=document.getElementById('np').value.trim(),role=document.getElementById('nr').value;
+  if(!/^\d{6,}$/.test(p))return msg(m,'err','Die PIN muss aus mindestens 6 Ziffern bestehen.');
+  msg(m,'info','Wird angelegt …');
+  const tmp=supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:false,autoRefreshToken:false,storageKey:'tmp-anlage'}});
+  const {data:su,error:se}=await tmp.auth.signUp({email:loginToEmail(login),password:p});
+  if(se)return msg(m,'err',errText(se));
+  if(!su.user||(su.user.identities&&!su.user.identities.length))return msg(m,'err','Diesen Benutzernamen gibt es schon.');
+  if(!su.session)return msg(m,'err','Zugang angelegt, aber nicht aktiv. In Supabase muss „Confirm email“ ausgeschaltet sein.');
+  const r=await sb.from('profiles').insert({id:su.user.id,name,login,role});
+  if(r.error)return msg(m,'err',errText(r.error));
+  await teamTab();showCopy(document.getElementById('tmm'),share(name,login,p));
+ };
+ tm.querySelector('table').parentElement.onclick=async e=>{
+  const a=e.target.closest('button[data-act]');const pb=e.target.closest('button[data-pin]');const out=document.getElementById('tmm');
+  if(a){const r=await sb.from('profiles').update({active:a.dataset.v==='1'}).eq('id',a.dataset.act);if(r.error)return msg(out,'err',errText(r.error));return teamTab()}
+  if(pb){const np=pin();const r=await sb.rpc('set_pin',{p_user:pb.dataset.pin,p_pin:np});if(r.error)return msg(out,'err',errText(r.error));showCopy(out,share(pb.dataset.name,pb.dataset.login,np))}
+ };
+}
+
+sb.auth.onAuthStateChange(ev=>{if(ev==='SIGNED_OUT'&&me)showLogin()});
+start();
+}
+</script>
+</body>
+</html>

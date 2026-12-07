@@ -1,0 +1,147 @@
+-- Teambereich Gebietsplanung – einmal im Supabase SQL-Editor ausführen.
+-- Berater sehen nur ihre eigenen Einsätze an freigegebenen Tagen. Teamleiter sehen und bearbeiten alles.
+
+create extension if not exists pgcrypto with schema extensions;
+
+create table if not exists public.profiles (
+  id uuid primary key references auth.users on delete cascade,
+  name text not null,
+  login text not null unique,
+  role text not null default 'berater' check (role in ('teamleiter','berater')),
+  active boolean not null default true,
+  created_at timestamptz not null default now()
+);
+
+create table if not exists public.days (
+  day date primary key,
+  released boolean not null default false,
+  released_at timestamptz
+);
+
+create table if not exists public.assignments (
+  id bigint generated always as identity primary key,
+  day date not null,
+  berater uuid not null references public.profiles on delete cascade,
+  town text not null,
+  gebiet int not null,
+  part int,
+  parts int,
+  unique (day, berater)
+);
+
+create table if not exists public.progress (
+  town text not null,
+  gebiet int not null,
+  street text not null,
+  done_by uuid references public.profiles on delete set null,
+  done_at timestamptz not null default now(),
+  primary key (town, gebiet, street)
+);
+
+-- Hilfsfunktionen
+create or replace function public.is_tl() returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from profiles where id = auth.uid() and role = 'teamleiter' and active)
+$$;
+
+create or replace function public.is_active() returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from profiles where id = auth.uid() and active)
+$$;
+
+create or replace function public.has_teamleader() returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from profiles where role = 'teamleiter')
+$$;
+
+-- Ersteinrichtung: das erste Konto wird Teamleiter (nur solange es noch keinen gibt)
+create or replace function public.claim_first_teamleader(p_name text, p_login text) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if auth.uid() is null then raise exception 'nicht angemeldet'; end if;
+  if exists (select 1 from profiles where role = 'teamleiter') then raise exception 'Teamleiter existiert bereits'; end if;
+  insert into profiles (id, name, login, role) values (auth.uid(), p_name, lower(p_login), 'teamleiter');
+end $$;
+
+-- Teamleiter setzt eine neue PIN für einen Berater
+create or replace function public.set_pin(p_user uuid, p_pin text) returns void
+language plpgsql security definer set search_path = public, extensions, auth as $$
+begin
+  if not public.is_tl() then raise exception 'nur Teamleiter'; end if;
+  if length(p_pin) < 6 then raise exception 'PIN zu kurz'; end if;
+  update auth.users set encrypted_password = extensions.crypt(p_pin, extensions.gen_salt('bf')), updated_at = now() where id = p_user;
+end $$;
+
+revoke all on function public.set_pin(uuid, text) from public, anon;
+grant execute on function public.has_teamleader() to anon, authenticated;
+grant execute on function public.claim_first_teamleader(text, text) to authenticated;
+grant execute on function public.set_pin(uuid, text) to authenticated;
+grant execute on function public.is_tl() to authenticated;
+grant execute on function public.is_active() to authenticated;
+
+-- Zugriffsregeln
+alter table public.profiles enable row level security;
+alter table public.days enable row level security;
+alter table public.assignments enable row level security;
+alter table public.progress enable row level security;
+
+drop policy if exists profiles_select on public.profiles;
+drop policy if exists profiles_insert on public.profiles;
+drop policy if exists profiles_update on public.profiles;
+create policy profiles_select on public.profiles for select to authenticated using (id = auth.uid() or public.is_tl());
+create policy profiles_insert on public.profiles for insert to authenticated with check (public.is_tl());
+create policy profiles_update on public.profiles for update to authenticated using (public.is_tl()) with check (public.is_tl());
+
+drop policy if exists days_select on public.days;
+drop policy if exists days_write on public.days;
+create policy days_select on public.days for select to authenticated using (public.is_active());
+create policy days_write on public.days for all to authenticated using (public.is_tl()) with check (public.is_tl());
+
+drop policy if exists assignments_select on public.assignments;
+drop policy if exists assignments_write on public.assignments;
+create policy assignments_select on public.assignments for select to authenticated using (
+  public.is_tl() or (
+    berater = auth.uid() and public.is_active()
+    and exists (select 1 from public.days d where d.day = assignments.day and d.released)
+  )
+);
+create policy assignments_write on public.assignments for all to authenticated using (public.is_tl()) with check (public.is_tl());
+
+drop policy if exists progress_select on public.progress;
+drop policy if exists progress_insert on public.progress;
+drop policy if exists progress_delete on public.progress;
+create policy progress_select on public.progress for select to authenticated using (
+  public.is_tl() or exists (
+    select 1 from public.assignments a join public.days d on d.day = a.day and d.released
+    where a.berater = auth.uid() and a.town = progress.town and a.gebiet = progress.gebiet
+  )
+);
+create policy progress_insert on public.progress for insert to authenticated with check (
+  done_by = auth.uid() and public.is_active() and (public.is_tl() or exists (
+    select 1 from public.assignments a join public.days d on d.day = a.day and d.released
+    where a.berater = auth.uid() and a.town = progress.town and a.gebiet = progress.gebiet
+  ))
+);
+create policy progress_delete on public.progress for delete to authenticated using (
+  public.is_tl() or exists (
+    select 1 from public.assignments a join public.days d on d.day = a.day and d.released
+    where a.berater = auth.uid() and a.town = progress.town and a.gebiet = progress.gebiet
+  )
+);
+
+grant select, insert, update, delete on public.profiles, public.days, public.assignments, public.progress to authenticated;
+
+-- Planvorlage (nur für Teamleiter lesbar; Inhalt kommt aus der Einrichtungsdatei)
+create table if not exists public.vorlage (
+  day date not null,
+  slot text not null,
+  town text not null,
+  gebiet int not null,
+  part int,
+  parts int,
+  primary key (day, slot)
+);
+alter table public.vorlage enable row level security;
+drop policy if exists vorlage_select on public.vorlage;
+create policy vorlage_select on public.vorlage for select to authenticated using (public.is_tl());
+grant select on public.vorlage to authenticated;
