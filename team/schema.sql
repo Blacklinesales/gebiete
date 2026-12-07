@@ -164,3 +164,36 @@ create trigger gebiet_limit before insert or update on public.assignments for ea
 
 -- Berater kann dauerhaft aus der Planung genommen werden
 alter table public.profiles add column if not exists planbar boolean not null default true;
+
+-- Ausfallzeiten (krank, Urlaub): immer mit Datum von–bis
+create table if not exists public.absences (
+  id bigint generated always as identity primary key,
+  berater uuid not null references public.profiles on delete cascade,
+  von date not null,
+  bis date not null,
+  grund text not null default 'Krank',
+  created_at timestamptz not null default now(),
+  check (bis >= von)
+);
+alter table public.absences enable row level security;
+drop policy if exists absences_tl on public.absences;
+create policy absences_tl on public.absences for all to authenticated using (public.is_tl()) with check (public.is_tl());
+grant select, insert, update, delete on public.absences to authenticated;
+
+-- Regeln beim Zuteilen: höchstens 2 Berater je Gebiet, keine Zuteilung während einer Ausfallzeit
+create or replace function public.check_gebiet_limit() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare n int; wer text; grund text;
+begin
+  select a.grund into grund from absences a where a.berater = new.berater and new.day between a.von and a.bis limit 1;
+  if grund is not null then
+    raise exception 'Der Berater ist am % abwesend (%).', to_char(new.day, 'DD.MM.YYYY'), grund;
+  end if;
+  select count(distinct a.berater), string_agg(distinct p.name, ', ') into n, wer
+  from assignments a join profiles p on p.id = a.berater
+  where a.town = new.town and a.gebiet = new.gebiet and a.berater <> new.berater and (tg_op = 'INSERT' or a.id <> new.id);
+  if n >= 2 then
+    raise exception 'Gebiet % ist schon an zwei Berater vergeben (%).', new.gebiet, wer;
+  end if;
+  return new;
+end $$;

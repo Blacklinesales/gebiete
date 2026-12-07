@@ -2,6 +2,7 @@
 // Eingabe: towns.json  [{slug, name, plz, k?}]   (k = Anzahl Gebiete, sonst ca. 390 Adressen je Gebiet)
 // Ausgabe: <slug>/index.html, <slug>/data.json, summary.json
 import fs from 'node:fs';
+import { partition, toUnits } from './partition.mjs';
 
 const UA = 'BlacklineSales-Gebietskarten/1.0 (github.com/Blacklinesales/gebiete)';
 const PER = 390;
@@ -129,7 +130,9 @@ function build(t, els) {
   rec(X.map((_, i) => i), K, 0);
   const avg = tot / K, tol = .07 * avg, sum = Array(K).fill(0); own.forEach((g, i) => sum[g] += X[i][0]);
   for (let it = 0; it < 8; it++) { let ch = 0; for (let i = 0; i < X.length; i++) { const nb = NB[i]; if (!nb.length) continue; const c = Array(K).fill(0); nb.forEach(j => c[own[j]]++); const b = c.indexOf(Math.max(...c)), g = own[i], w = X[i][0]; if (b !== g && c[b] > c[g] + 1 && c[b] >= nb.length / 2 && sum[g] - w >= avg - tol && sum[b] + w <= avg + tol) { sum[g] -= w; sum[b] += w; own[i] = b; ch++; } } if (!ch) break; }
-  ST.forEach((s, i) => s.t = own[i] + 1);
+  // kompakte, ausgeglichene Aufteilung (ersetzt die Halbierung oben)
+  const comp = partition(toUnits(ST), K);
+  ST.forEach((s, i) => s.t = comp[i] + 1);
   const sums = Array(K).fill(0); ST.forEach(s => sums[s.t - 1] += s.a);
   const subs = [...new Set(AD.map(a => a.sub).filter(Boolean))];
   return { ST, tot, K, sums, streets: ST.length, subs };

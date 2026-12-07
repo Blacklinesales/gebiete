@@ -5,33 +5,33 @@
   "adressen": 10488,
   "gebiete": 27,
   "je_gebiet": [
-   371,
-   388,
-   398,
-   403,
-   388,
-   391,
-   392,
-   388,
+   427,
+   427,
    390,
-   405,
-   367,
-   369,
+   205,
+   427,
+   427,
+   426,
+   425,
+   398,
+   395,
+   357,
+   427,
+   424,
+   426,
+   351,
    408,
-   386,
-   377,
-   385,
-   403,
-   368,
+   376,
+   427,
+   425,
+   424,
+   356,
+   349,
+   427,
+   296,
    387,
-   398,
-   372,
    390,
-   406,
-   371,
-   401,
-   402,
-   384
+   291
   ],
   "strassen": 651,
   "ortsteile": [
@@ -48,7 +48,8 @@
    "Ehrstädt",
    "Hasselbach"
   ],
-  "stand": "2026-12-07"
+  "stand": "2026-12-07",
+  "aufteilung": "kompakt"
  },
  "neuenstadt": {
   "name": "Neuenstadt am Kocher",
@@ -57,13 +58,13 @@
   "gebiete": 8,
   "je_gebiet": [
    381,
-   400,
-   377,
-   398,
-   410,
-   386,
-   387,
-   383
+   429,
+   325,
+   365,
+   427,
+   429,
+   425,
+   341
   ],
   "strassen": 243,
   "ortsteile": [
@@ -72,7 +73,8 @@
    "Bürg",
    "Cleversulzbach"
   ],
-  "stand": "2026-12-07"
+  "stand": "2026-12-07",
+  "aufteilung": "kompakt"
  },
  "eberstadt": {
   "name": "Eberstadt",
@@ -80,15 +82,16 @@
   "adressen": 1055,
   "gebiete": 3,
   "je_gebiet": [
-   380,
-   328,
-   347
+   318,
+   383,
+   354
   ],
   "strassen": 98,
   "ortsteile": [
    "Klingenhof"
   ],
-  "stand": "2026-12-07"
+  "stand": "2026-12-07",
+  "aufteilung": "kompakt"
  },
  "oedheim": {
   "name": "Oedheim",
@@ -96,17 +99,18 @@
   "adressen": 2070,
   "gebiete": 5,
   "je_gebiet": [
-   415,
-   423,
-   413,
-   397,
-   422
+   299,
+   411,
+   452,
+   455,
+   453
   ],
   "strassen": 125,
   "ortsteile": [
    "Degmarn"
   ],
-  "stand": "2026-12-07"
+  "stand": "2026-12-07",
+  "aufteilung": "kompakt"
  },
  "neudenau": {
   "name": "Neudenau",
@@ -114,18 +118,19 @@
   "adressen": 1935,
   "gebiete": 5,
   "je_gebiet": [
-   370,
-   406,
-   398,
-   363,
-   398
+   425,
+   407,
+   349,
+   357,
+   397
   ],
   "strassen": 148,
   "ortsteile": [
    "Siglingen",
    "Herbolzheim"
   ],
-  "stand": "2026-12-07"
+  "stand": "2026-12-07",
+  "aufteilung": "kompakt"
  },
  "gundelsheim": {
   "name": "Gundelsheim",
@@ -133,12 +138,12 @@
   "adressen": 2349,
   "gebiete": 6,
   "je_gebiet": [
-   412,
-   366,
-   379,
-   404,
-   397,
-   391
+   389,
+   430,
+   430,
+   291,
+   430,
+   379
   ],
   "strassen": 198,
   "ortsteile": [
@@ -148,7 +153,8 @@
    "Höchstberg",
    "Tiefenbach"
   ],
-  "stand": "2026-12-07"
+  "stand": "2026-12-07",
+  "aufteilung": "kompakt"
  },
  "hassmersheim": {
   "name": "Haßmersheim",
@@ -156,16 +162,17 @@
   "adressen": 1549,
   "gebiete": 4,
   "je_gebiet": [
-   399,
-   402,
-   374,
-   374
+   349,
+   425,
+   425,
+   350
   ],
   "strassen": 111,
   "ortsteile": [
    "Neckarmühlbach",
    "Hochhausen"
   ],
-  "stand": "2026-12-07"
+  "stand": "2026-12-07",
+  "aufteilung": "kompakt"
  }
 }

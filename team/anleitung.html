@@ -5,17 +5,18 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title>Anleitung Teamleitung</title>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&display=swap" rel="stylesheet">
 <style>
-:root{--ink:#16191d;--mut:#5d646c;--line:#e2ded5;--bg:#f6f4ef;--paper:#fff;--acc:#1240e0;--ok:#1f9d55}
+:root{--ink:#151416;--mut:#69696d;--line:#e2ddd3;--bg:#f3f0ea;--paper:#fff;--acc:#b6172c;--ok:#167a42}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-header{background:var(--ink);color:#fff;padding:22px 18px 18px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Manrope,system-ui,-apple-system,"Segoe UI",sans-serif}
+header{background:var(--ink);color:#fff;padding:22px 18px 18px;border-bottom:4px solid var(--acc);display:flex;gap:16px;align-items:center}header img{height:54px;width:auto}
 header h1{margin:0;font-size:26px;line-height:1.15}
 header p{margin:6px 0 0;color:#c9ced4;font-size:15px}
 main{max-width:720px;margin:0 auto;padding:8px 14px 48px}
 section{background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:16px 18px;margin:14px 0}
 h2{font-size:20px;margin:0 0 10px;display:flex;gap:10px;align-items:center}
-h2 i{font-style:normal;width:30px;height:30px;border-radius:50%;background:var(--ink);color:#fff;display:grid;place-items:center;font-size:15px;flex:none}
+h2 i{font-style:normal;width:30px;height:30px;border-radius:50%;background:var(--acc);color:#fff;display:grid;place-items:center;font-size:15px;flex:none}
 ol,ul{margin:0;padding-left:22px}li{margin:6px 0}
 .tag{display:inline-block;background:#f1efe9;border:1px solid var(--line);border-radius:8px;padding:0 7px;font-weight:600;font-size:15px}
 .box{background:#e3ebfd;border-radius:12px;padding:12px 14px;margin-top:12px;font-size:16px}
@@ -26,7 +27,7 @@ small{color:var(--mut)}
 </style>
 </head>
 <body>
-<header><h1>Gebietsplanung: so funktioniert's</h1><p>Anleitung für die Teamleitung · Blackline Sales</p></header>
+<header><img src="logo-weiss.png" alt="Blackline"><div><h1>Gebietsplanung: so funktioniert's</h1><p>Anleitung für die Teamleitung · Blackline Sales</p></div></header>
 <main>
 
 <section>
@@ -77,19 +78,24 @@ small{color:var(--mut)}
 </section>
 
 <section>
-<h2><i>5</i>Wenn ein Berater ausfällt</h2>
+<h2><i>5</i>Wenn ein Berater ausfällt (krank, Urlaub)</h2>
 <ol>
-<li>Unter <span class="tag">Plan &amp; Freigabe</span> im Kasten <b>„Berater fällt aus“</b> den Namen wählen.</li>
-<li><b>von</b> und <b>bis</b> eintragen, zum Beispiel für eine Krankmeldung. Ohne „bis“ gilt es bis zum Ende der Planung.</li>
-<li>Hört jemand ganz auf: Haken bei <b>„dauerhaft aus der Planung“</b> setzen.</li>
-<li><span class="tag">Ausfall eintragen</span> tippen. Seine Einsätze in dem Zeitraum werden gelöscht.</li>
-<li>Seine Gebiete stehen jetzt unter <b>„Offene Gebiete“</b>. Auf <span class="tag">Offene Gebiete einplanen</span> tippen: Sie werden ab morgen auf die freien Tage der anderen verteilt. Danach kurz prüfen und wie gewohnt freigeben.</li>
+<li>Unter <span class="tag">Plan &amp; Freigabe</span> im Kasten <b>„Ausfallzeit eintragen“</b> den Namen wählen.</li>
+<li><b>von</b> und <b>bis</b> eintragen und den Grund wählen (Krank, Urlaub, Sonstiges).</li>
+<li><span class="tag">Ausfallzeit eintragen</span> tippen. Nur seine Einsätze in diesem Zeitraum werden entfernt – danach ist er automatisch wieder eingeplant.</li>
+<li>Im Plan steht an diesen Tagen bei ihm <b>„abwesend · Krank“</b>; man kann ihm dort nichts zuteilen.</li>
+<li>Seine Gebiete stehen jetzt unter <b>„Offene Gebiete“</b>. <span class="tag">Offene Gebiete einplanen</span> verteilt sie auf die freien Tage der anderen. Kurz prüfen, dann wie gewohnt freigeben.</li>
 </ol>
-<div class="box">Wer wieder da ist, braucht nichts – einfach wieder Gebiete zuteilen. Wer „dauerhaft“ raus war, kommt unter <span class="tag">Berater</span> mit <span class="tag">Wieder einplanen</span> zurück.</div>
+<div class="box">Falsch eingetragen? In der Liste unter dem Kasten auf <span class="tag">Löschen</span> tippen.</div>
 </section>
 
 <section>
-<h2><i>6</i>Fortschritt ansehen</h2>
+<h2><i>6</i>Gebiete im Überblick</h2>
+<p style="margin:0">Unter <span class="tag">Gebiete</span> oben den Ort wählen. Die Karte zeigt alle Gebiete farbig mit ihrer Nummer, darunter steht für jedes Gebiet, wer es läuft, an welchen Tagen und wie weit es abgehakt ist. Ein Tipp auf eine Zeile zeigt das Gebiet auf der Karte, ein Tipp auf das Gebiet in der Karte öffnet die Details.</p>
+</section>
+
+<section>
+<h2><i>7</i>Fortschritt ansehen</h2>
 <p style="margin:0">Unter <span class="tag">Fortschritt</span> siehst du für jedes eingeplante Gebiet, wer dort läuft und wie viele Straßen schon abgehakt sind. Mit <span class="tag">Karte</span> siehst du genau, welche Straßen noch offen sind (grau = erledigt).</p>
 </section>
 
