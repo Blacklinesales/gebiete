@@ -31,6 +31,10 @@ html,body{margin:0;height:100%;font:16px/1.4 system-ui,-apple-system,"Segoe UI",
 .sheet li button.s{flex:1;text-align:left;border:0;background:none;font:16px system-ui,sans-serif;min-height:44px;color:var(--ink);cursor:pointer}
 .sheet li small{color:var(--mut);font-size:13px;white-space:nowrap}
 .sheet li a{font-size:14px;font-weight:600;color:var(--c);text-decoration:none;padding:10px 6px;white-space:nowrap}
+.sheet li .ck{width:24px;height:24px;flex:none;accent-color:#1f9d55}
+.sheet li.dn button.s{text-decoration:line-through;color:var(--mut)}
+.pg{height:5px;border-radius:3px;background:#e8e5de;margin-top:5px;overflow:hidden}.pg>div{height:100%;background:#1f9d55;border-radius:3px}
+.pbtn{margin-top:8px;border:0;border-radius:8px;background:#1f9d55;color:#fff;font:600 14px system-ui,sans-serif;padding:8px 12px;cursor:pointer}
 .over{position:fixed;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:500;background:var(--paper);border-radius:16px;padding:14px;box-shadow:0 2px 12px rgba(0,0,0,.2);max-height:42vh;overflow:auto}
 .over h1{font-size:20px;margin:0 0 10px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:6px}
@@ -65,34 +69,48 @@ function route(){
  return h>=1&&h<=K?h:0;
 }
 let layers=L.layerGroup().addTo(map);
-let T=0;
-
-function draw(){
- T=route();layers.clearLayers();
- const bounds=[];
- // andere Gebiete schwach, eigenes kräftig
+let T=0,lastT=-1;
+// Abgehakte Straßen: auf diesem Handy gespeichert
+const DKEY='erledigt:'+location.pathname;
+let done=new Set();try{done=new Set(JSON.parse(localStorage.getItem(DKEY)||'[]'))}catch(e){}
+const dkey=s=>s.t+'|'+s.n;
+const isDone=s=>done.has(dkey(s));
+function save(){try{localStorage.setItem(DKEY,JSON.stringify([...done]))}catch(e){}}
+const GREY='#8a9099';
+function pop(s){const own=T&&s.t===T;return `<b>${esc(s.n)}</b><br>${s.a} Adressen · Gebiet ${s.t}${own&&isDone(s)?' · <b style="color:#1f9d55">erledigt</b>':''}<br><a href="${nav(s)}">Hinlaufen mit Google Maps</a>${own?`<br><button class="pbtn" data-i="${ST.indexOf(s)}">${isDone(s)?'Wieder öffnen':'Als erledigt abhaken'}</button>`:''}`}
+function drawLayers(){
+ layers.clearLayers();const bounds=[];
  for(const s of ST){
-  if(!s.l.length){const mine=!T||s.t===T;L.circleMarker(s.c,{radius:mine?8:5,color:COL[s.t-1],weight:3,fillOpacity:mine?.6:.2,opacity:mine?.95:.35}).addTo(layers).bindPopup(`<b>${esc(s.n)}</b><br>${s.a} Adressen · Gebiet ${s.t}<br><a href="${nav(s)}">Hinlaufen mit Google Maps</a>`);if(mine)bounds.push(s.c);continue}
-  const mine=!T||s.t===T;
-  if(T&&mine)L.polyline(s.l,{color:COL[s.t-1],weight:20,opacity:.28,lineCap:'round',interactive:false}).addTo(layers);
-  const pl=L.polyline(s.l,{color:COL[s.t-1],weight:mine?(T?6:5):3,opacity:mine?.95:.35,lineCap:'round'}).addTo(layers);
-  pl.bindPopup(`<b>${esc(s.n)}</b><br>${s.a} Adressen · Gebiet ${s.t}<br><a href="${nav(s)}">Hinlaufen mit Google Maps</a>`);
+  const mine=!T||s.t===T,dn=T&&s.t===T&&isDone(s),col=dn?GREY:COL[s.t-1];
+  if(!s.l.length){L.circleMarker(s.c,{radius:mine?8:5,color:col,weight:3,fillOpacity:mine?.6:.2,opacity:mine?.95:.35}).addTo(layers).bindPopup(()=>pop(s));if(mine)bounds.push(s.c);continue}
+  if(T&&mine&&!dn)L.polyline(s.l,{color:col,weight:20,opacity:.28,lineCap:'round',interactive:false}).addTo(layers);
+  L.polyline(s.l,{color:col,weight:mine?(T?6:5):3,opacity:mine?(dn?.8:.95):.35,lineCap:'round',dashArray:dn?'1 9':null}).addTo(layers).bindPopup(()=>pop(s));
   if(mine)s.l.forEach(l=>l.forEach(p=>bounds.push(p)));
  }
- if(bounds.length)map.fitBounds(bounds,{padding:[30,30],paddingTopLeft:[20,90],paddingBottomRight:[20,T?170:220]});
+ return bounds;
+}
+function draw(){
+ T=route();const bounds=drawLayers();
+ if(T!==lastT&&bounds.length)map.fitBounds(bounds,{padding:[30,30],paddingTopLeft:[20,90],paddingBottomRight:[20,T?170:220]});
+ lastT=T;
  T?ui.innerHTML=terrUI():ui.innerHTML=overUI();
  document.documentElement.style.setProperty('--c',T?COL[T-1]:'#2f5bd8');
  bind();
- if(T)startGPS();
+ if(T){startGPS();check()}
 }
+function toggle(i){const s=ST[i];if(!T||s.t!==T)return;const k=dkey(s);done.has(k)?done.delete(k):done.add(k);save();drawLayers();
+ const sh=document.getElementById('sh'),open=sh&&sh.classList.contains('on'),ul=sh&&sh.querySelector('ul'),sc=ul?ul.scrollTop:0,st=document.getElementById('st');
+ const keep=st?st.outerHTML:null;ui.innerHTML=terrUI();if(keep)document.getElementById('st').outerHTML=keep;bind();
+ const sh2=document.getElementById('sh');if(open){sh2.classList.add('on');sh2.querySelector('ul').scrollTop=sc}check()}
+map.on('popupopen',e=>{const b=e.popup.getElement().querySelector('.pbtn');if(b)b.onclick=()=>{toggle(+b.dataset.i);map.closePopup()}});
 const nav=s=>`https://www.google.com/maps/dir/?api=1&destination=${s.c[0]},${s.c[1]}&travelmode=walking`;
-const mineList=()=>ST.filter(s=>s.t===T).sort((a,b)=>a.n.localeCompare(b.n,'de'));
+const mineList=()=>ST.filter(s=>s.t===T).sort((a,b)=>(isDone(a)-isDone(b))||a.n.localeCompare(b.n,'de'));
 function terrUI(){
- const m=mineList(),adr=m.reduce((x,s)=>x+s.a,0);
- return `<div class="bar"><div class="chip"><div class="dot">${T}</div><div style="min-width:0"><b>Gebiet ${T} · Sinsheim</b><span>${adr} Adressen · ${m.length} Straßen</span></div></div><button class="btn" id="lay">Satellit</button></div>
+ const m=mineList(),adr=m.reduce((x,s)=>x+s.a,0),dn=m.filter(isDone),da=dn.reduce((x,s)=>x+s.a,0),pct=adr?Math.round(da/adr*100):0;
+ return `<div class="bar"><div class="chip"><div class="dot">${T}</div><div style="min-width:0;flex:1"><b>Gebiet ${T} · Sinsheim</b><span>${dn.length} von ${m.length} Straßen erledigt · ${pct} %</span><div class="pg"><div style="width:${pct}%"></div></div></div></div><button class="btn" id="lay">Satellit</button></div>
  <div class="panel"><div class="status" id="st">Standort wird gesucht …<small>Bitte den Standortzugriff erlauben.</small></div>
- <div class="row"><button class="btn dark" id="me">Wo bin ich?</button><button class="btn" id="ls">Meine Straßen</button></div></div>
- <div class="sheet" id="sh"><header>Gebiet ${T}: ${m.length} Straßen<button class="btn" id="cl" style="box-shadow:none;min-height:40px">Schließen</button></header><ul>${m.map(s=>`<li><button class="s" data-i="${ST.indexOf(s)}">${esc(s.n)}</button><small>${s.a} Adr.</small><a href="${nav(s)}">Hinlaufen</a></li>`).join('')}</ul></div>`;
+ <div class="row"><button class="btn dark" id="me">Wo bin ich?</button><button class="btn" id="ls">Meine Straßen (${m.length-dn.length} offen)</button></div></div>
+ <div class="sheet" id="sh"><header>Gebiet ${T}: ${dn.length} von ${m.length} erledigt<button class="btn" id="cl" style="box-shadow:none;min-height:40px">Schließen</button></header><ul>${m.map(s=>{const i=ST.indexOf(s),d=isDone(s);return `<li class="${d?'dn':''}"><input type="checkbox" class="ck" data-i="${i}" ${d?'checked':''} aria-label="${esc(s.n)} erledigt"><button class="s" data-i="${i}">${esc(s.n)}</button><small>${s.a} Adr.</small><a href="${nav(s)}">Hinlaufen</a></li>`}).join('')}</ul></div>`;
 }
 function overUI(){
  const sums=Array(K).fill(0);ST.forEach(s=>sums[s.t-1]+=s.a);
@@ -106,6 +124,7 @@ function bind(){
  const sh=document.getElementById('sh');
  const ls=document.getElementById('ls');ls&&(ls.onclick=()=>sh.classList.add('on'));
  const cl=document.getElementById('cl');cl&&(cl.onclick=()=>sh.classList.remove('on'));
+ sh&&sh.addEventListener('change',e=>{const c=e.target.closest('input.ck');if(c)toggle(+c.dataset.i)});
  sh&&sh.addEventListener('click',e=>{const b=e.target.closest('button.s');if(!b)return;const s=ST[+b.dataset.i];sh.classList.remove('on');const bb=L.latLngBounds(s.l.flat().length?s.l.flat():[s.c]);map.fitBounds(bb,{maxZoom:18,padding:[60,60]});});
 }
 
@@ -127,7 +146,7 @@ function nearest(filter){let best=null,bd=1e9;for(const s of ST){if(filter&&!fil
 function check(){
  if(!T||!pos)return;
  const [s,d]=nearest();
- if(s&&d<45&&s.t===T){setStatus('in',`Du bist richtig: ${s.n}`,`Gebiet ${T} · ${s.a} Adressen in dieser Straße`);return}
+ if(s&&d<45&&s.t===T){setStatus('in',`Du bist richtig: ${s.n}`,isDone(s)?'Diese Straße ist schon abgehakt.':`Gebiet ${T} · ${s.a} Adressen · noch offen`);return}
  const [m,dm]=nearest(x=>x.t===T);
  const where=s&&d<45?`Du bist in ${s.n} (Gebiet ${s.t})`:'Du bist außerhalb deines Gebiets';
  setStatus('out',where,m?`Nächste Straße von dir: ${m.n}, ca. ${dm<1000?Math.round(dm/10)*10+' m':(dm/1000).toFixed(1).replace('.',',')+' km'}`:'');
