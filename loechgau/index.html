@@ -34,6 +34,7 @@ html,body{margin:0;height:100%;font:16px/1.4 system-ui,-apple-system,"Segoe UI",
 .sheet li .ck{width:24px;height:24px;flex:none;accent-color:#1f9d55}
 .sheet li.dn button.s{text-decoration:line-through;color:var(--mut)}
 .pg{height:5px;border-radius:3px;background:#e8e5de;margin-top:5px;overflow:hidden}.pg>div{height:100%;background:#1f9d55;border-radius:3px}
+.mfh{width:16px;height:16px;background:#151416;border:2px solid #fff;border-radius:3px;box-shadow:0 1px 3px rgba(0,0,0,.45);color:#fff;font:800 9px/12px system-ui,sans-serif;text-align:center}
 .pbtn{margin-top:8px;border:0;border-radius:8px;background:#1f9d55;color:#fff;font:600 14px system-ui,sans-serif;padding:8px 12px;cursor:pointer}
 .over{position:fixed;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:500;background:var(--paper);border-radius:16px;padding:14px;box-shadow:0 2px 12px rgba(0,0,0,.2);max-height:42vh;overflow:auto}
 .over h1{font-size:20px;margin:0 0 10px}
@@ -89,8 +90,18 @@ function drawLayers(){
  }
  return bounds;
 }
+// Mehr- und Einfamilienhäuser (ab Zoom 15/16)
+let HS=[],hl=L.layerGroup();fetch('houses.json').then(r=>r.ok?r.json():[]).then(j=>{HS=j;drawHouses()}).catch(()=>{});
+const mfhIcon=L.divIcon({className:'',html:'<div class="mfh">M</div>',iconSize:[16,16],iconAnchor:[8,8]});const HT=['Einfamilienhaus','Mehrfamilienhaus','Wohngebäude (Typ unbekannt)','Gewerbe / großes Gebäude'];
+function drawHouses(){hl.clearLayers();const cv=L.canvas({padding:.5});
+ for(const x of HS){if(T&&x[3]!==T)continue;const pop=`<b>${HT[x[2]]}</b>${x[5]?'<br><small>Typ geschätzt nach Gebäudegröße</small>':''}`;
+  if(x[2]===1)L.marker([x[0],x[1]],{icon:mfhIcon,keyboard:false,zIndexOffset:500}).bindPopup(pop).addTo(hl);
+  else if(T)L.circleMarker([x[0],x[1]],{renderer:cv,radius:x[2]===0?4:3.5,color:x[2]===0?'#151416':'#8d8a85',weight:1.5,fillColor:'#fff',fillOpacity:1}).bindPopup(pop).addTo(hl)}
+ hvis()}
+function hvis(){const z=map.getZoom()>=(T?15:16);if(z&&!map.hasLayer(hl))hl.addTo(map);else if(!z&&map.hasLayer(hl))map.removeLayer(hl)}
+map.on('zoomend',hvis);
 function draw(){
- T=route();const bounds=drawLayers();
+ T=route();const bounds=drawLayers();if(HS.length)drawHouses();
  if(T!==lastT&&bounds.length)map.fitBounds(bounds,{padding:[30,30],paddingTopLeft:[20,90],paddingBottomRight:[20,T?170:220]});
  lastT=T;
  T?ui.innerHTML=terrUI():ui.innerHTML=overUI();

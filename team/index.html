@@ -66,6 +66,10 @@ table{width:100%;border-collapse:collapse;font-size:15px}td,th{padding:8px 10px;
 .glabel{width:30px;height:30px;border-radius:50%;color:#fff;font-weight:800;font-size:14px;display:grid;place-items:center;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.35)}
 .gdot{display:inline-block;width:22px;height:22px;border-radius:50%;color:#fff;font-weight:800;font-size:12px;text-align:center;line-height:22px;margin-right:6px}
 tr.gsel{background:#fbf6ee}
+.mfh{width:16px;height:16px;background:#151416;border:2px solid #fff;border-radius:3px;box-shadow:0 1px 3px rgba(0,0,0,.45);color:#fff;font:800 9px/12px Manrope,sans-serif;text-align:center;font-style:normal;display:inline-block;vertical-align:middle}
+.mfh.sm{width:14px;height:14px;line-height:10px;font-size:8px;margin:0 3px 0 0}
+.efh{display:inline-block;width:10px;height:10px;border-radius:50%;background:#fff;border:2px solid #151416;vertical-align:middle;margin:0 3px 0 8px}
+.lg{display:block;font-size:13px;color:var(--mut);margin-top:3px}
 /* Karte */
 #mv{position:fixed;inset:0;z-index:50;background:#ddd}
 #mv .map{position:absolute;inset:0}
@@ -178,12 +182,23 @@ async function beraterHome(){
 
 // ---------- Karte ----------
 const townCache={};
+const houseCache={};
+async function houseData(k){if(!houseCache[k]){try{const r=await fetch(TOWNS[k].path.replace('data.json','houses.json'));houseCache[k]=r.ok?await r.json():[]}catch(e){houseCache[k]=[]}}return houseCache[k]}
+const HTYP=['Einfamilienhaus','Mehrfamilienhaus','Wohngebäude (Typ unbekannt)','Gewerbe / großes Gebäude'];
+const mfhIcon=L.divIcon({className:'',html:'<div class="mfh">M</div>',iconSize:[16,16],iconAnchor:[8,8]});
+function houseLayer(map,list,{minZoom=16,onlyMfh=false}={}){
+ const cv=L.canvas({padding:.5}),grp=L.layerGroup();
+ for(const x of list){const pop=`<b>${HTYP[x[2]]}</b>${x[5]?'<br><small>Typ geschätzt nach Gebäudegröße</small>':''}`;
+  if(x[2]===1)L.marker([x[0],x[1]],{icon:mfhIcon,keyboard:false,zIndexOffset:500}).bindPopup(pop).addTo(grp);
+  else if(!onlyMfh)L.circleMarker([x[0],x[1]],{renderer:cv,radius:x[2]===0?4:3.5,color:x[2]===0?'#151416':'#8d8a85',weight:1.5,fillColor:'#fff',fillOpacity:1}).bindPopup(pop).addTo(grp)}
+ const upd=()=>{if(map.getZoom()>=minZoom){if(!map.hasLayer(grp))grp.addTo(map)}else if(map.hasLayer(grp))map.removeLayer(grp)};
+ map.on('zoomend',upd);upd();return grp}
 async function townData(k){if(!townCache[k]){const r=await fetch(TOWNS[k].path);townCache[k]=await r.json()}return townCache[k]}
 let mapCtx=null;
 async function openMap(town,g,back){
  const host=document.createElement('div');host.id='mv';host.innerHTML='<div class="map"></div><div class="mbar"><button class="fb" id="mback">‹ Zurück</button><div class="chip" id="mchip"><b>Wird geladen …</b></div><button class="fb" id="mlay">Satellit</button></div>';
  document.body.appendChild(host);
- const ST=await townData(town);
+ const [ST,HS]=await Promise.all([townData(town),houseData(town)]);
  const {data:pr}=await sb.from('progress').select('street').eq('town',town).eq('gebiet',g);
  const done=new Set((pr||[]).map(x=>x.street));
  const map=L.map(host.querySelector('.map'),{zoomControl:false});
@@ -191,6 +206,8 @@ async function openMap(town,g,back){
  const sat=L.layerGroup([L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,attribution:'Luftbild © Esri'}),L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}',{maxZoom:19})]);
  let satOn=false;const layers=L.layerGroup().addTo(map);
  const mine=ST.filter(s=>s.t===g);
+ const myH=HS.filter(x=>x[3]===g);const hc={};myH.forEach(x=>{const c=hc[x[4]]=hc[x[4]]||[0,0];if(x[2]===1)c[0]++;else if(x[2]===0)c[1]++});
+ const mfhTxt=s=>{const c=hc[ST.indexOf(s)];return c&&c[0]?` · ${c[0]} MFH`:''};
  const nav=s=>`https://www.google.com/maps/dir/?api=1&destination=${s.c[0]},${s.c[1]}&travelmode=walking`;
  const pop=s=>`<b>${esc(s.n)}</b><br>${s.a} Adressen${done.has(s.n)?' · <b style="color:#1f9d55">erledigt</b>':''}<br><a href="${nav(s)}">Hinlaufen mit Google Maps</a><br><button class="pbtn" data-n="${esc(s.n)}">${done.has(s.n)?'Wieder öffnen':'Als erledigt abhaken'}</button>`;
  function drawLayers(){layers.clearLayers();
@@ -200,12 +217,12 @@ async function openMap(town,g,back){
    const pl=L.polyline(s.l,{color:col,weight:own?6:2,opacity:own?.95:.25,lineCap:'round',dashArray:dn?'1 9':null,interactive:own}).addTo(layers);if(own)pl.bindPopup(()=>pop(s))}}
  function drawUI(){
   const adr=mine.reduce((x,s)=>x+s.a,0),dnS=mine.filter(s=>done.has(s.n)),pct=adr?Math.round(dnS.reduce((x,s)=>x+s.a,0)/adr*100):0;
-  host.querySelector('#mchip').innerHTML=`<b>${esc(townName(town))} · Gebiet ${g}</b><span>${dnS.length} von ${mine.length} Straßen · ${pct} %</span><div class="bar"><div style="width:${pct}%"></div></div>`;
+  host.querySelector('#mchip').innerHTML=`<b>${esc(townName(town))} · Gebiet ${g}</b><span>${dnS.length} von ${mine.length} Straßen · ${pct} %</span><span class="lg"><i class="mfh sm">M</i>${myH.filter(x=>x[2]===1).length} MFH <i class="efh"></i>${myH.filter(x=>x[2]===0).length} EFH</span><div class="bar"><div style="width:${pct}%"></div></div>`;
   let pn=host.querySelector('.mpanel');const open=host.querySelector('.sheet')?.classList.contains('on');const keep=host.querySelector('#mst')?.outerHTML;
   host.querySelectorAll('.mpanel,.sheet').forEach(x=>x.remove());
   const list=[...mine].sort((a,b)=>(done.has(a.n)-done.has(b.n))||a.n.localeCompare(b.n,'de'));
   host.insertAdjacentHTML('beforeend',`<div class="mpanel"><div class="status" id="mst">Standort wird gesucht …<small>Bitte den Standortzugriff erlauben.</small></div><div class="mrow"><button class="fb dark" id="mme">Wo bin ich?</button><button class="fb" id="mls">Meine Straßen (${mine.length-dnS.length} offen)</button></div></div>
-  <div class="sheet ${open?'on':''}"><header>${dnS.length} von ${mine.length} erledigt<button class="fb" id="mcl" style="box-shadow:none;min-height:40px">Schließen</button></header><ul>${list.map(s=>`<li class="${done.has(s.n)?'dn':''}"><input type="checkbox" data-n="${esc(s.n)}" ${done.has(s.n)?'checked':''} aria-label="${esc(s.n)} erledigt"><button data-z="${esc(s.n)}">${esc(s.n)}</button><small>${s.a} Adr.</small></li>`).join('')}</ul></div>`);
+  <div class="sheet ${open?'on':''}"><header>${dnS.length} von ${mine.length} erledigt<button class="fb" id="mcl" style="box-shadow:none;min-height:40px">Schließen</button></header><ul>${list.map(s=>`<li class="${done.has(s.n)?'dn':''}"><input type="checkbox" data-n="${esc(s.n)}" ${done.has(s.n)?'checked':''} aria-label="${esc(s.n)} erledigt"><button data-z="${esc(s.n)}">${esc(s.n)}</button><small>${s.a} Adr.${mfhTxt(s)}</small></li>`).join('')}</ul></div>`);
   if(keep)host.querySelector('#mst').outerHTML=keep;
   host.querySelector('#mme').onclick=()=>{if(pos)map.setView(pos,18)};
   host.querySelector('#mls').onclick=()=>host.querySelector('.sheet').classList.add('on');
@@ -218,6 +235,7 @@ async function openMap(town,g,back){
   const r=was?await sb.from('progress').delete().eq('town',town).eq('gebiet',g).eq('street',n):await sb.from('progress').insert({town,gebiet:g,street:n,done_by:uid});
   if(r.error&&!/duplicate/i.test(r.error.message)){was?done.add(n):done.delete(n);drawLayers();drawUI();alertBox('Konnte nicht gespeichert werden: '+errText(r.error))}}
  function alertBox(t){const st=host.querySelector('#mst');if(st){st.className='status out';st.innerHTML=esc(t)}}
+ houseLayer(map,myH,{minZoom:15});
  map.on('popupopen',e=>{const b=e.popup.getElement().querySelector('.pbtn');if(b)b.onclick=()=>{toggle(b.dataset.n);map.closePopup()}});
  drawLayers();drawUI();
  const bounds=[];mine.forEach(s=>s.l.length?s.l.forEach(l=>l.forEach(p=>bounds.push(p))):bounds.push(s.c));
@@ -255,25 +273,26 @@ async function tlHome(t){
 async function gebTab(){
  const tm=document.getElementById('tm');
  const t=gebTown;
- const [ST,as,pr,pf]=await Promise.all([townData(t),sb.from('assignments').select('day,berater,gebiet').eq('town',t),sb.from('progress').select('gebiet,street').eq('town',t),sb.from('profiles').select('id,name')]);
+ const [ST,HS,as,pr,pf]=await Promise.all([townData(t),houseData(t),sb.from('assignments').select('day,berater,gebiet').eq('town',t),sb.from('progress').select('gebiet,street').eq('town',t),sb.from('profiles').select('id,name')]);
  if(as.error||pr.error)return msg(tm,'err',errText(as.error||pr.error));
  const nm={};(pf.data||[]).forEach(p=>nm[p.id]=p.name);
  const K=TOWNS[t].sums.length;
  const G=Array.from({length:K},(_,i)=>({g:i+1,adr:TOWNS[t].sums[i],streets:ST.filter(s=>s.t===i+1),who:new Set(),days:[],done:0}));
  as.data.forEach(a=>{const x=G[a.gebiet-1];if(!x)return;x.who.add(nm[a.berater]||'?');x.days.push(a.day)});
  pr.data.forEach(p=>{const x=G[p.gebiet-1];if(x)x.done++});
+ G.forEach(x=>{x.mfh=0;x.efh=0});HS.forEach(h=>{const x=G[h[3]-1];if(!x)return;if(h[2]===1)x.mfh++;else if(h[2]===0)x.efh++});
  const span=ds=>{if(!ds.length)return'—';ds.sort();const f=d=>{const [y,m,dd]=d.split('-');return (+dd)+'.'+(+m)+'.'};return ds[0]===ds[ds.length-1]?f(ds[0]):f(ds[0])+'–'+f(ds[ds.length-1])};
  const total=G.reduce((s,x)=>s+x.adr,0),planned=G.filter(x=>x.who.size).length;
  tm.innerHTML=`<div class="card"><div class="pad"><div class="chips">${Object.keys(TOWNS).map(k=>`<button data-town="${k}" class="${k===t?'on':''}">${esc(TOWNS[k].name)}</button>`).join('')}</div></div>
- <h2><span>${esc(TOWNS[t].name)} · ${K} Gebiete · ${total.toLocaleString('de-DE')} Adressen</span><span class="mut" style="flex:none">${planned} von ${K} eingeplant</span></h2><div id="gmap"></div></div>
- <div class="card"><table><tr><th>Gebiet</th><th>Adressen</th><th>Berater</th><th>Tage</th><th style="width:26%">Fortschritt</th></tr>${G.map(x=>{const pct=x.streets.length?Math.round(x.done/x.streets.length*100):0;
-  return `<tr data-g="${x.g}" style="cursor:pointer"><td><span class="gdot" style="background:${colOf(x.g)}">${x.g}</span></td><td>${x.adr}</td><td>${x.who.size?esc([...x.who].join(', ')):'<span class="pill off">offen</span>'}</td><td>${span(x.days)}</td><td>${x.done} / ${x.streets.length} Straßen<div class="bar"><div style="width:${pct}%"></div></div></td></tr>`}).join('')}</table></div>`;
+ <h2><span>${esc(TOWNS[t].name)} · ${K} Gebiete · ${total.toLocaleString('de-DE')} Adressen</span><span class="mut" style="flex:none">${planned} von ${K} eingeplant</span></h2><div id="gmap"></div><div class="pad mut" style="padding-top:8px;padding-bottom:10px"><i class="mfh sm">M</i> Mehrfamilienhaus &nbsp; <i class="efh"></i> Einfamilienhaus – ab näherem Hineinzoomen sichtbar. Typ meist aus der Gebäudegröße geschätzt (OpenStreetMap).</div></div>
+ <div class="card"><table><tr><th>Gebiet</th><th>Adressen</th><th>Häuser</th><th>Berater</th><th>Tage</th><th style="width:26%">Fortschritt</th></tr>${G.map(x=>{const pct=x.streets.length?Math.round(x.done/x.streets.length*100):0;
+  return `<tr data-g="${x.g}" style="cursor:pointer"><td><span class="gdot" style="background:${colOf(x.g)}">${x.g}</span></td><td>${x.adr}</td><td><b>${x.mfh}</b> MFH<br><span class="mut">${x.efh} EFH</span></td><td>${x.who.size?esc([...x.who].join(', ')):'<span class="pill off">offen</span>'}</td><td>${span(x.days)}</td><td>${x.done} / ${x.streets.length} Straßen<div class="bar"><div style="width:${pct}%"></div></div></td></tr>`}).join('')}</table></div>`;
  tm.querySelector('.chips').onclick=e=>{const b=e.target.closest('button[data-town]');if(b){gebTown=b.dataset.town;tlHome('geb')}};
  if(gebMap){gebMap.remove();gebMap=null}
  const map=gebMap=L.map('gmap',{scrollWheelZoom:false});
  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap-Mitwirkende'}).addTo(map);
  const bounds=[],gb={};
- const pop=x=>`<b>Gebiet ${x.g}</b> · ${x.adr} Adressen<br>Berater: ${x.who.size?esc([...x.who].join(', ')):'noch offen'}<br>Tage: ${span(x.days)}<br>Erledigt: ${x.done} von ${x.streets.length} Straßen<br><button class="pbtn" data-open="${x.g}">Gebietskarte öffnen</button>`;
+ const pop=x=>`<b>Gebiet ${x.g}</b> · ${x.adr} Adressen · ${x.mfh} MFH, ${x.efh} EFH<br>Berater: ${x.who.size?esc([...x.who].join(', ')):'noch offen'}<br>Tage: ${span(x.days)}<br>Erledigt: ${x.done} von ${x.streets.length} Straßen<br><button class="pbtn" data-open="${x.g}">Gebietskarte öffnen</button>`;
  for(const x of G){gb[x.g]=[];let sx=0,sy=0,sw=0;
   for(const s of x.streets){sx+=s.c[0]*s.a;sy+=s.c[1]*s.a;sw+=s.a;
    if(!s.l.length){L.circleMarker(s.c,{radius:5,color:colOf(x.g),weight:2,fillOpacity:.6}).addTo(map).bindPopup(()=>pop(x));gb[x.g].push(s.c);continue}
@@ -283,6 +302,7 @@ async function gebTab(){
   if(sw)L.marker([sx/sw,sy/sw],{icon:L.divIcon({className:'',html:`<div class="glabel" style="background:${colOf(x.g)}">${x.g}</div>`,iconSize:[30,30],iconAnchor:[15,15]})}).addTo(map).bindPopup(()=>pop(x));
  }
  if(bounds.length)map.fitBounds(bounds,{padding:[20,20]});
+ houseLayer(map,HS,{minZoom:16});
  map.on('popupopen',e=>{const b=e.popup.getElement().querySelector('[data-open]');if(b)b.onclick=()=>openMap(t,+b.dataset.open,()=>tlHome('geb'))});
  tm.querySelector('table').onclick=e=>{const r=e.target.closest('tr[data-g]');if(!r)return;tm.querySelectorAll('tr.gsel').forEach(x=>x.classList.remove('gsel'));r.classList.add('gsel');const ps=gb[r.dataset.g];if(ps&&ps.length){map.fitBounds(ps,{padding:[30,30],maxZoom:17});document.getElementById('gmap').scrollIntoView({behavior:'smooth',block:'center'})}};
 }
