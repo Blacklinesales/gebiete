@@ -2,13 +2,13 @@
  ".": {
   "name": "Bönnigheim",
   "gebaeude": 2289,
-  "wohneinheiten": 4959,
+  "wohneinheiten": 4157,
   "EFH": 1945,
   "MFH": 261,
   "unbekannt": 80,
   "gewerbe": 3,
-  "geschaetzt": 2019,
-  "mit_stockwerken": 108,
+  "geschaetzt": 2020,
+  "mit_stockwerken": 107,
   "typen": [
    [
     "yes",
@@ -47,7 +47,7 @@
  "loechgau": {
   "name": "Löchgau",
   "gebaeude": 1642,
-  "wohneinheiten": 2807,
+  "wohneinheiten": 2444,
   "EFH": 1486,
   "MFH": 120,
   "unbekannt": 35,
@@ -92,7 +92,7 @@
  "sinsheim": {
   "name": "Sinsheim",
   "gebaeude": 11764,
-  "wohneinheiten": 23882,
+  "wohneinheiten": 20182,
   "EFH": 8729,
   "MFH": 1202,
   "unbekannt": 1802,
@@ -137,7 +137,7 @@
  "neuenstadt": {
   "name": "Neuenstadt am Kocher",
   "gebaeude": 3183,
-  "wohneinheiten": 6394,
+  "wohneinheiten": 5381,
   "EFH": 2645,
   "MFH": 312,
   "unbekannt": 218,
@@ -182,7 +182,7 @@
  "eberstadt": {
   "name": "Eberstadt",
   "gebaeude": 1020,
-  "wohneinheiten": 1821,
+  "wohneinheiten": 1568,
   "EFH": 946,
   "MFH": 71,
   "unbekannt": 3,
@@ -215,7 +215,7 @@
  "oedheim": {
   "name": "Oedheim",
   "gebaeude": 2046,
-  "wohneinheiten": 3118,
+  "wohneinheiten": 2783,
   "EFH": 1947,
   "MFH": 87,
   "unbekannt": 6,
@@ -248,7 +248,7 @@
  "neudenau": {
   "name": "Neudenau",
   "gebaeude": 1933,
-  "wohneinheiten": 2942,
+  "wohneinheiten": 2626,
   "EFH": 1831,
   "MFH": 88,
   "unbekannt": 11,
@@ -281,7 +281,7 @@
  "gundelsheim": {
   "name": "Gundelsheim",
   "gebaeude": 3032,
-  "wohneinheiten": 5439,
+  "wohneinheiten": 4680,
   "EFH": 1985,
   "MFH": 246,
   "unbekannt": 799,
@@ -326,7 +326,7 @@
  "hassmersheim": {
   "name": "Haßmersheim",
   "gebaeude": 1552,
-  "wohneinheiten": 2601,
+  "wohneinheiten": 2283,
   "EFH": 1436,
   "MFH": 97,
   "unbekannt": 15,
