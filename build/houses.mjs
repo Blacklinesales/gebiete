@@ -113,11 +113,17 @@ node["addr:housenumber"]["addr:street"]; out;`); } catch (x) { console.log('  Ov
     const cand = byName[h.street]; if (!cand) continue;
     let bi = cand[0], bd = Infinity; for (const i of cand) { const q = P(...ST[i].c); const d = (q[0] - h.p[0]) ** 2 + (q[1] - h.p[1]) ** 2; if (d < bd) { bd = d; bi = i; } }
     const [k, est] = cls(h); c[k] = (c[k] || 0) + 1;
-    out.push([+h.la.toFixed(5), +h.lo.toFixed(5), k, ST[bi].t, bi, est]);
+    // Wohneinheiten schätzen: MFH aus Fläche × Stockwerke (ca. 85 m² Brutto je Wohnung), sonst Anzahl Hausnummern
+    let we;
+    if (h.flats > 0) we = h.flats;
+    else if (k === 1) we = h.area > 0 ? Math.max(3, Math.min(40, Math.round(h.area * (h.lev || 3) * 0.8 / 85))) : 6;
+    else if (k === 3) we = 1;
+    else we = Math.max(1, Math.min(2, h.nums.size));
+    out.push([+h.la.toFixed(5), +h.lo.toFixed(5), k, ST[bi].t, bi, est, we]);
   }
   fs.writeFileSync(`${t.dir}/houses.json`, JSON.stringify(out));
   const tags = {}; H.forEach(h => tags[h.b] = (tags[h.b] || 0) + 1);
-  stats[t.dir] = { name: t.name, gebaeude: out.length, EFH: c[0], MFH: c[1], unbekannt: c[2], gewerbe: c[3], geschaetzt: out.filter(x => x[5]).length, mit_stockwerken: H.filter(h => h.lev > 0).length, typen: Object.entries(tags).sort((a, b) => b[1] - a[1]).slice(0, 8) };
+  stats[t.dir] = { name: t.name, gebaeude: out.length, wohneinheiten: out.reduce((a, x) => a + x[6], 0), EFH: c[0], MFH: c[1], unbekannt: c[2], gewerbe: c[3], geschaetzt: out.filter(x => x[5]).length, mit_stockwerken: H.filter(h => h.lev > 0).length, typen: Object.entries(tags).sort((a, b) => b[1] - a[1]).slice(0, 8) };
   console.log('  ', JSON.stringify(stats[t.dir]));
 }
 fs.writeFileSync('houses-summary.json', JSON.stringify(stats, null, 1));
