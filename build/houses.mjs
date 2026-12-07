@@ -116,7 +116,7 @@ node["addr:housenumber"]["addr:street"]; out;`); } catch (x) { console.log('  Ov
     // Wohneinheiten schätzen: MFH aus Fläche × Stockwerke (ca. 85 m² Brutto je Wohnung), sonst Anzahl Hausnummern
     let we;
     if (h.flats > 0) we = h.flats;
-    else if (k === 1) we = h.area > 0 ? Math.max(3, Math.min(40, Math.round(h.area * (h.lev || 3) * 0.8 / 85))) : 6;
+    else if (k === 1) we = h.area > 0 ? Math.max(3, Math.min(30, Math.round(h.area * (h.lev || 2.5) * 0.8 / 100))) : 5;
     else if (k === 3) we = 1;
     else we = Math.max(1, Math.min(2, h.nums.size));
     out.push([+h.la.toFixed(5), +h.lo.toFixed(5), k, ST[bi].t, bi, est, we]);

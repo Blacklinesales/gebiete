@@ -7,7 +7,7 @@
 <title>Blackline Team · Gebiete</title>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="icon" href="icon-192.png">
+<link rel="icon" href="icon-192.png"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#151416"><link rel="apple-touch-icon" href="icon-192.png"><meta name="apple-mobile-web-app-capable" content="yes">
 <style>
 /* Blackline: fast Schwarz, Markenrot, Creme – Schrift Manrope */
 :root{--ink:#151416;--red:#b6172c;--red2:#d7192f;--mut:#69696d;--line:#e2ddd3;--bg:#f3f0ea;--paper:#fff;--soft:#faf8f4;--ok:#167a42;--bad:#b6172c;--c:#b6172c}
@@ -66,6 +66,35 @@ table{width:100%;border-collapse:collapse;font-size:15px}td,th{padding:8px 10px;
 .glabel{width:30px;height:30px;border-radius:50%;color:#fff;font-weight:800;font-size:14px;display:grid;place-items:center;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.35)}
 .gdot{display:inline-block;width:22px;height:22px;border-radius:50%;color:#fff;font-weight:800;font-size:12px;text-align:center;line-height:22px;margin-right:6px}
 tr.gsel{background:#fbf6ee}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:10px;margin:12px 0}
+.kpi{background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:6px;align-items:flex-start}
+.kpi b{font-size:24px;font-weight:800;line-height:1.1}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:10px}
+.tile{background:var(--paper);border:1px solid var(--line);border-left:6px solid var(--gc);border-radius:16px;padding:14px}
+.tile .th{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}.tile .th b{font-size:18px}
+.tile .tg{font-weight:700;margin:6px 0 2px}
+.wk{display:flex;align-items:center;gap:10px;padding:12px 14px;flex-wrap:wrap;border-bottom:1px solid var(--line)}
+.wk div b{display:block;font-size:18px;font-weight:800;line-height:1.1}.wk div span{font-size:13px;color:var(--mut)}
+.scroll{overflow-x:auto}
+table.grid{border-collapse:separate;border-spacing:0;min-width:640px;font-size:14px}
+table.grid th{background:var(--soft);font-size:13px;color:var(--ink);text-align:center;padding:8px 4px;border-top:0;white-space:nowrap}
+table.grid th.tday{background:#fbe3e5}
+table.grid td{padding:4px;border-top:1px solid var(--line);text-align:center;vertical-align:middle}
+table.grid .nm{position:sticky;left:0;background:var(--paper);text-align:left;padding-left:12px;z-index:1;min-width:84px}
+table.grid th.nm{background:var(--soft)}
+td.off{background:repeating-linear-gradient(45deg,#f6f3ee,#f6f3ee 6px,#efebe4 6px,#efebe4 12px)}
+.cell{width:100%;min-height:46px;border:1px solid var(--line);border-left:5px solid var(--gc,#ccc);border-radius:9px;background:var(--soft);text-align:left;padding:4px 7px;line-height:1.2}
+.cell b{display:block;font-size:13px}.cell small{font-size:11px;color:var(--mut)}
+.cell.empty{color:#b9b6b0;text-align:center;font-size:20px;border-left-width:1px;background:none;border-style:dashed}
+.cab{display:block;background:#fbe3e5;color:#7d0f1d;border-radius:9px;padding:12px 4px;font-size:12px;font-weight:700}
+.rel{margin-top:4px;border:1px solid var(--line);background:var(--paper);border-radius:8px;font-size:12px;font-weight:700;padding:3px 7px;color:var(--red)}
+.rel.on{background:#dff1e6;color:#0f5530;border-color:#bfe3cc}
+details.card>summary{cursor:pointer;padding:12px 16px;font-weight:800;list-style:none}
+details.card>summary::before{content:'▸ ';color:var(--red)}details.card[open]>summary::before{content:'▾ '}
+.modal{position:fixed;inset:0;background:rgba(21,20,22,.45);z-index:800;display:flex;align-items:flex-end;justify-content:center;padding:16px}
+.modal[hidden]{display:none}
+.mbox{background:var(--paper);border-radius:16px;padding:16px;width:100%;max-width:460px;border-top:4px solid var(--red)}
+#offb{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(12px + env(safe-area-inset-bottom));z-index:900;background:#151416;color:#fff;border-radius:999px;padding:8px 16px;font-size:14px;font-weight:700;box-shadow:0 2px 10px rgba(0,0,0,.3);border:2px solid var(--red)}
 .mfh{width:16px;height:16px;background:#151416;border:2px solid #fff;border-radius:3px;box-shadow:0 1px 3px rgba(0,0,0,.45);color:#fff;font:800 9px/12px Manrope,sans-serif;text-align:center;font-style:normal;display:inline-block;vertical-align:middle}
 .mfh.sm{width:14px;height:14px;line-height:10px;font-size:8px;margin:0 3px 0 0}
 .efh{display:inline-block;width:10px;height:10px;border-radius:50%;background:#fff;border:2px solid #151416;vertical-align:middle;margin:0 3px 0 8px}
@@ -120,6 +149,20 @@ const SITE=location.origin+location.pathname;
 if(!window.SUPABASE_URL||!window.SUPABASE_KEY){app.innerHTML='<div class="auth"><img class="alogo" src="logo-weiss.png" alt="Blackline"><div class="acard"><h1>Teambereich</h1><p>Wird gerade eingerichtet.</p></div></div>';throw new Error('nicht eingerichtet')}
 const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 let me=null,uid=null;
+// ---------- Offline: Zwischenspeicher und Warteschlange ----------
+const LS={get(k,d){try{const v=localStorage.getItem('bl-'+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem('bl-'+k,JSON.stringify(v))}catch(e){}}};
+const isNetErr=e=>!navigator.onLine||/fetch|network|Load failed|NetworkError/i.test((e&&(e.message||e.details))||'');
+function queue(){return LS.get('queue',[])}
+async function flushQueue(){
+ const q=queue();if(!q.length||!navigator.onLine)return;const rest=[];
+ for(const it of q){const r=it.op==='add'?await sb.from('progress').insert({town:it.town,gebiet:it.gebiet,street:it.street,done_by:uid}):await sb.from('progress').delete().eq('town',it.town).eq('gebiet',it.gebiet).eq('street',it.street);
+  if(r.error&&!/duplicate/i.test(r.error.message||'')){if(isNetErr(r.error))rest.push(it)}}
+ LS.set('queue',rest);offlineBadge()}
+function offlineBadge(){let b=document.getElementById('offb');const n=queue().length,off=!navigator.onLine;
+ if(!off&&!n){if(b)b.remove();return}
+ if(!b){b=document.createElement('div');b.id='offb';document.body.appendChild(b)}
+ b.textContent=off?(n?`Offline · ${n} Haken warten auf Netz`:'Offline – Karte und Haken funktionieren weiter'):`${n} Haken werden gesendet …`}
+addEventListener('online',()=>{offlineBadge();flushQueue()});addEventListener('offline',offlineBadge);
 
 function msg(el,type,text){el.innerHTML=`<div class="msg ${type}">${esc(text)}</div>`}
 function errText(e){const m=(e&&(e.message||e.error_description))||String(e);if(/Invalid login/i.test(m))return 'Benutzername oder PIN falsch.';if(/already registered/i.test(m))return 'Diesen Benutzernamen gibt es schon.';if(/Email not confirmed/i.test(m))return 'Konto nicht bestätigt. In Supabase muss „Confirm email“ ausgeschaltet sein.';return m}
@@ -129,12 +172,14 @@ async function start(){
  const {data:{session}}=await sb.auth.getSession();
  if(!session)return showLogin();
  uid=session.user.id;
- const {data:p,error}=await sb.from('profiles').select('*').eq('id',uid).maybeSingle();
+ let {data:p,error}=await sb.from('profiles').select('*').eq('id',uid).maybeSingle();
+ if(error&&isNetErr(error)){const c=LS.get('me',null);if(c&&c.id===uid){p=c;error=null}}
+ if(p)LS.set('me',p);
  if(error){app.innerHTML=`<div class="auth"><img class="alogo" src="logo-weiss.png" alt="Blackline"><div class="acard"><div class="msg err">${esc(errText(error))}</div></div></div>`;return}
  if(!p){const {data:has}=await sb.rpc('has_teamleader');if(!has)return showClaim();return showNoAccess('Für dieses Konto ist kein Zugang angelegt.')}
  if(!p.active)return showNoAccess('Dein Zugang ist gesperrt. Bitte beim Teamleiter melden.');
- me=p;
- if(me.role==='teamleiter')tlHome('plan');else beraterHome();
+ me=p;offlineBadge();flushQueue();
+ if(me.role==='teamleiter')tlHome('heute');else beraterHome();
 }
 function showNoAccess(t){app.innerHTML=`<div class="auth"><img class="alogo" src="logo-weiss.png" alt="Blackline"><div class="acard"><h1>Kein Zugang</h1><div class="msg err">${esc(t)}</div><button class="btn sec" id="lo" style="width:100%">Abmelden</button></div></div>`;document.getElementById('lo').onclick=logout}
 async function logout(){await sb.auth.signOut();me=null;uid=null;showLogin()}
@@ -170,11 +215,13 @@ function showClaim(){showSetup()}
 async function beraterHome(){
  app.innerHTML=`<div class="top"><img class="tlogo" src="logo-weiss.png" alt="Blackline"><h1>Hallo ${esc(me.name)}<small>Deine freigegebenen Einsätze</small></h1><button id="lo">Abmelden</button></div><main id="bm"><p class="mut">Wird geladen …</p></main>`;
  document.getElementById('lo').onclick=logout;
- const {data,error}=await sb.from('assignments').select('*').gte('day',TODAY).order('day');
- const bm=document.getElementById('bm');
+ let {data,error}=await sb.from('assignments').select('*').gte('day',TODAY).order('day');
+ const bm=document.getElementById('bm');let note='';
+ if(error&&isNetErr(error)){const c=LS.get('einsaetze',null);if(c){data=c.data.filter(a=>a.day>=TODAY);error=null;note=`<div class="msg info">Offline – Stand von ${new Date(c.at).toLocaleString('de-DE',{day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'})}</div>`}}
  if(error)return msg(bm,'err',errText(error));
+ if(!note)LS.set('einsaetze',{at:Date.now(),data});
  if(!data.length){bm.innerHTML=`<div class="card pad"><b>Noch nichts freigegeben.</b><p class="mut" style="margin:6px 0 0">Dein Teamleiter gibt deine Einsätze frei. Schau später noch einmal rein.</p></div>`;return}
- bm.innerHTML=data.map(a=>`<div class="card ${a.day===TODAY?'today':''}"><h2><span>${fmtDay(a.day)}</span>${a.day===TODAY?'<span class="pill on">Heute</span>':''}</h2>
+ bm.innerHTML=note+data.map(a=>`<div class="card ${a.day===TODAY?'today':''}"><h2><span>${fmtDay(a.day)}</span>${a.day===TODAY?'<span class="pill on">Heute</span>':''}</h2>
   <div class="einsatz"><div class="dot" style="background:${colOf(a.gebiet)}">${a.gebiet}</div><div class="t"><b>${esc(townName(a.town))} · Gebiet ${a.gebiet}</b><span class="mut">${a.part?`Tag ${a.part} von ${a.parts}`:''}</span></div>
   <button class="btn" data-t="${esc(a.town)}" data-g="${a.gebiet}">Karte</button></div></div>`).join('');
  bm.onclick=e=>{const b=e.target.closest('button[data-t]');if(b)openMap(b.dataset.t,+b.dataset.g,beraterHome)};
@@ -199,7 +246,9 @@ async function openMap(town,g,back){
  const host=document.createElement('div');host.id='mv';host.innerHTML='<div class="map"></div><div class="mbar"><button class="fb" id="mback">‹ Zurück</button><div class="chip" id="mchip"><b>Wird geladen …</b></div><button class="fb" id="mlay">Satellit</button></div>';
  document.body.appendChild(host);
  const [ST,HS]=await Promise.all([townData(town),houseData(town)]);
- const {data:pr}=await sb.from('progress').select('street').eq('town',town).eq('gebiet',g);
+ const pk='prog-'+town+'-'+g;let {data:pr,error:pe}=await sb.from('progress').select('street').eq('town',town).eq('gebiet',g);
+ if(pe||!pr)pr=LS.get(pk,[]);else LS.set(pk,pr);
+ queue().filter(q=>q.town===town&&q.gebiet===g).forEach(q=>{if(q.op==='add')pr.push({street:q.street});else pr=pr.filter(x=>x.street!==q.street)});
  const done=new Set((pr||[]).map(x=>x.street));
  const map=L.map(host.querySelector('.map'),{zoomControl:false});
  const osm=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap-Mitwirkende'}).addTo(map);
@@ -232,7 +281,11 @@ async function openMap(town,g,back){
   sh.onclick=e=>{const b=e.target.closest('button[data-z]');if(!b)return;const s=mine.find(x=>x.n===b.dataset.z);sh.classList.remove('on');map.fitBounds(L.latLngBounds(s.l.flat().length?s.l.flat():[s.c]),{maxZoom:18,padding:[60,60]})};
  }
  async function toggle(n){const was=done.has(n);was?done.delete(n):done.add(n);drawLayers();drawUI();check();
+  LS.set(pk,[...done].map(s=>({street:s})));
+  const enq=()=>{const q=queue().filter(x=>!(x.town===town&&x.gebiet===g&&x.street===n));q.push({op:was?'del':'add',town,gebiet:g,street:n,ts:Date.now()});LS.set('queue',q);offlineBadge()};
+  if(!navigator.onLine)return enq();
   const r=was?await sb.from('progress').delete().eq('town',town).eq('gebiet',g).eq('street',n):await sb.from('progress').insert({town,gebiet:g,street:n,done_by:uid});
+  if(r.error&&isNetErr(r.error))return enq();
   if(r.error&&!/duplicate/i.test(r.error.message)){was?done.add(n):done.delete(n);drawLayers();drawUI();alertBox('Konnte nicht gespeichert werden: '+errText(r.error))}}
  function alertBox(t){const st=host.querySelector('#mst');if(st){st.className='status out';st.innerHTML=esc(t)}}
  houseLayer(map,myH,{minZoom:15});
@@ -263,10 +316,44 @@ async function tlHome(t){
  tab=t||tab;
  if(gebMap){gebMap.remove();gebMap=null}
  app.innerHTML=`<div class="top"><img class="tlogo" src="logo-weiss.png" alt="Blackline"><h1>Teamleitung<small>${esc(me.name)}</small></h1><a href="anleitung.html">Anleitung</a><button id="lo">Abmelden</button></div>
- <nav class="tabs"><button data-tab="plan" class="${tab==='plan'?'on':''}">Plan &amp; Freigabe</button><button data-tab="geb" class="${tab==='geb'?'on':''}">Gebiete</button><button data-tab="fort" class="${tab==='fort'?'on':''}">Fortschritt</button><button data-tab="team" class="${tab==='team'?'on':''}">Berater</button></nav><main id="tm"><p class="mut">Wird geladen …</p></main>`;
+ <nav class="tabs"><button data-tab="heute" class="${tab==='heute'?'on':''}">Heute</button><button data-tab="plan" class="${tab==='plan'?'on':''}">Plan &amp; Freigabe</button><button data-tab="geb" class="${tab==='geb'?'on':''}">Gebiete</button><button data-tab="fort" class="${tab==='fort'?'on':''}">Fortschritt</button><button data-tab="team" class="${tab==='team'?'on':''}">Berater</button></nav><main id="tm"><p class="mut">Wird geladen …</p></main>`;
  document.getElementById('lo').onclick=logout;
  app.querySelector('.tabs').onclick=e=>{const b=e.target.closest('button[data-tab]');if(b)tlHome(b.dataset.tab)};
- if(tab==='plan')planTab();else if(tab==='geb')gebTab();else if(tab==='fort')fortTab();else teamTab();
+ if(tab==='heute')heuteTab();else if(tab==='plan')planTab();else if(tab==='geb')gebTab();else if(tab==='fort')fortTab();else teamTab();
+}
+
+// ---------- Heute: Tagesübersicht ----------
+async function heuteTab(){
+ const tm=document.getElementById('tm');const TM=addDays(TODAY,1);
+ const [pf,dy,as,ab,pr]=await Promise.all([sb.from('profiles').select('*').eq('active',true).order('name'),sb.from('days').select('*').in('day',[TODAY,TM]),sb.from('assignments').select('*').in('day',[TODAY,TM]),sb.from('absences').select('*').lte('von',TM).gte('bis',TODAY),sb.from('progress').select('*')]);
+ const err=pf.error||dy.error||as.error||ab.error||pr.error;if(err)return msg(tm,'err',errText(err));
+ const D={};dy.data.forEach(d=>D[d.day]=d);const nm={};pf.data.forEach(p=>nm[p.id]=p.name);
+ const today=as.data.filter(a=>a.day===TODAY),tomorrow=as.data.filter(a=>a.day===TM);
+ const towns=[...new Set(today.map(a=>a.town))];await Promise.all(towns.map(townData));
+ const t0=new Date();t0.setHours(0,0,0,0);
+ const hh=d=>new Date(d).toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'});
+ const relBox=(d,label,list)=>{const x=D[d];const n=list.length;
+  return `<div class="kpi"><span class="mut">${label} · ${wdOf(d)} ${(+d.slice(8))}.${(+d.slice(5,7))}.</span><b>${n} ${n===1?"Einsatz":"Einsätze"}</b>${!n?'<span class="pill">nichts geplant</span>':x&&x.released?'<span class="pill on">freigegeben</span>':`<button class="btn red sm" data-relday="${d}">Jetzt freigeben</button>`}</div>`};
+ const absent=ab.data.filter(x=>x.von<=TODAY&&x.bis>=TODAY);
+ const busyIds=new Set([...today.map(a=>a.berater),...absent.map(x=>x.berater)]);
+ const idle=pf.data.filter(p=>p.planbar!==false&&!busyIds.has(p.id));
+ const tiles=today.map(a=>{const ST=townCache[a.town]||[];const streets=ST.filter(s=>s.t===a.gebiet);const pg=pr.data.filter(p=>p.town===a.town&&p.gebiet===a.gebiet);
+  const mineToday=pg.filter(p=>p.done_by===a.berater&&new Date(p.done_at)>=t0).sort((x,y)=>new Date(y.done_at)-new Date(x.done_at));
+  const pct=streets.length?Math.round(pg.length/streets.length*100):0;const last=mineToday[0];
+  const st=!last?'<span class="pill">noch nicht gestartet</span>':(Date.now()-new Date(last.done_at)<3600e3?`<span class="pill on">aktiv · ${hh(last.done_at)}</span>`:`<span class="pill off">zuletzt ${hh(last.done_at)}</span>`);
+  return `<div class="tile" style="--gc:${colOf(a.gebiet)}"><div class="th"><b>${esc(nm[a.berater]||'?')}</b>${st}</div>
+  <div class="tg">${esc(TOWNS[a.town]?.name||a.town)} · Gebiet ${a.gebiet}${a.part?` <span class="mut">· Tag ${a.part}/${a.parts}</span>`:''}</div>
+  <div class="mut">Heute ${mineToday.length} Straßen · Gebiet gesamt ${pg.length}/${streets.length} (${pct} %)</div><div class="bar"><div style="width:${pct}%"></div></div>
+  <button class="btn sec sm" style="margin-top:10px" data-t="${a.town}" data-g="${a.gebiet}">Karte</button></div>`}).join('');
+ tm.innerHTML=`<div class="kpis">${relBox(TODAY,'Heute',today)}${relBox(TM,'Morgen',tomorrow)}<div class="kpi"><span class="mut">Heute unterwegs</span><b>${today.length} von ${pf.data.filter(p=>p.planbar!==false).length}</b><span class="mut">${absent.length?absent.length+' abwesend':'niemand abwesend'}</span></div></div>
+ <div id="hm"></div>
+ ${today.length?`<div class="tiles">${tiles}</div>`:`<div class="card pad"><b>Heute ist niemand eingeplant.</b><p class="mut" style="margin:6px 0 0">Unter „Plan &amp; Freigabe“ planst du die Woche.</p></div>`}
+ ${absent.length?`<div class="card"><h2><span>Abwesend heute</span></h2>${absent.map(x=>`<div class="row"><b>${esc(nm[x.berater]||'?')}</b><span class="pill abs">${esc(x.grund)}</span><span class="mut">bis ${(+x.bis.slice(8))}.${(+x.bis.slice(5,7))}.</span></div>`).join('')}</div>`:''}
+ ${idle.length?`<div class="card"><h2><span>Heute ohne Einsatz</span></h2><div class="pad">${idle.map(p=>esc(p.name)).join(', ')}</div></div>`:''}
+ <p class="mut" style="text-align:center">Stand ${hh(Date.now())} · <a href="#" id="hr">aktualisieren</a></p>`;
+ tm.onclick=async e=>{const b=e.target.closest('button[data-relday]');if(b){const r=await sb.from('days').upsert({day:b.dataset.relday,released:true,released_at:new Date().toISOString()},{onConflict:'day'});if(r.error)return msg(document.getElementById('hm'),'err',errText(r.error));return heuteTab()}
+  const k=e.target.closest('button[data-t]');if(k)return openMap(k.dataset.t,+k.dataset.g,()=>tlHome('heute'));
+  if(e.target.id==='hr'){e.preventDefault();heuteTab()}};
 }
 
 // ---------- Gebietsübersicht je Ort ----------
@@ -277,22 +364,22 @@ async function gebTab(){
  if(as.error||pr.error)return msg(tm,'err',errText(as.error||pr.error));
  const nm={};(pf.data||[]).forEach(p=>nm[p.id]=p.name);
  const K=TOWNS[t].sums.length;
- const G=Array.from({length:K},(_,i)=>({g:i+1,adr:TOWNS[t].sums[i],streets:ST.filter(s=>s.t===i+1),who:new Set(),days:[],done:0}));
+ const G=Array.from({length:K},(_,i)=>({g:i+1,adr:TOWNS[t].sums[i],we:(TOWNS[t].we||[])[i]||0,streets:ST.filter(s=>s.t===i+1),who:new Set(),days:[],done:0}));
  as.data.forEach(a=>{const x=G[a.gebiet-1];if(!x)return;x.who.add(nm[a.berater]||'?');x.days.push(a.day)});
  pr.data.forEach(p=>{const x=G[p.gebiet-1];if(x)x.done++});
  G.forEach(x=>{x.mfh=0;x.efh=0});HS.forEach(h=>{const x=G[h[3]-1];if(!x)return;if(h[2]===1)x.mfh++;else if(h[2]===0)x.efh++});
  const span=ds=>{if(!ds.length)return'—';ds.sort();const f=d=>{const [y,m,dd]=d.split('-');return (+dd)+'.'+(+m)+'.'};return ds[0]===ds[ds.length-1]?f(ds[0]):f(ds[0])+'–'+f(ds[ds.length-1])};
- const total=G.reduce((s,x)=>s+x.adr,0),planned=G.filter(x=>x.who.size).length;
+ const total=G.reduce((s,x)=>s+x.adr,0),totWe=G.reduce((s,x)=>s+x.we,0),planned=G.filter(x=>x.who.size).length;
  tm.innerHTML=`<div class="card"><div class="pad"><div class="chips">${Object.keys(TOWNS).map(k=>`<button data-town="${k}" class="${k===t?'on':''}">${esc(TOWNS[k].name)}</button>`).join('')}</div></div>
- <h2><span>${esc(TOWNS[t].name)} · ${K} Gebiete · ${total.toLocaleString('de-DE')} Adressen</span><span class="mut" style="flex:none">${planned} von ${K} eingeplant</span></h2><div id="gmap"></div><div class="pad mut" style="padding-top:8px;padding-bottom:10px"><i class="mfh sm">M</i> Mehrfamilienhaus &nbsp; <i class="efh"></i> Einfamilienhaus – ab näherem Hineinzoomen sichtbar. Typ meist aus der Gebäudegröße geschätzt (OpenStreetMap).</div></div>
- <div class="card"><table><tr><th>Gebiet</th><th>Adressen</th><th>Häuser</th><th>Berater</th><th>Tage</th><th style="width:26%">Fortschritt</th></tr>${G.map(x=>{const pct=x.streets.length?Math.round(x.done/x.streets.length*100):0;
-  return `<tr data-g="${x.g}" style="cursor:pointer"><td><span class="gdot" style="background:${colOf(x.g)}">${x.g}</span></td><td>${x.adr}</td><td><b>${x.mfh}</b> MFH<br><span class="mut">${x.efh} EFH</span></td><td>${x.who.size?esc([...x.who].join(', ')):'<span class="pill off">offen</span>'}</td><td>${span(x.days)}</td><td>${x.done} / ${x.streets.length} Straßen<div class="bar"><div style="width:${pct}%"></div></div></td></tr>`}).join('')}</table></div>`;
+ <h2><span>${esc(TOWNS[t].name)} · ${K} Gebiete · ${total.toLocaleString('de-DE')} Adressen · ≈ ${totWe.toLocaleString('de-DE')} WE</span><span class="mut" style="flex:none">${planned} von ${K} eingeplant</span></h2><div id="gmap"></div><div class="pad mut" style="padding-top:8px;padding-bottom:10px"><i class="mfh sm">M</i> Mehrfamilienhaus &nbsp; <i class="efh"></i> Einfamilienhaus – ab näherem Hineinzoomen sichtbar. Typ meist aus der Gebäudegröße geschätzt (OpenStreetMap).</div></div>
+ <div class="card"><table><tr><th>Gebiet</th><th>Umfang</th><th>Häuser</th><th>Berater</th><th>Tage</th><th style="width:26%">Fortschritt</th></tr>${G.map(x=>{const pct=x.streets.length?Math.round(x.done/x.streets.length*100):0;
+  return `<tr data-g="${x.g}" style="cursor:pointer"><td><span class="gdot" style="background:${colOf(x.g)}">${x.g}</span></td><td><b>≈ ${x.we} WE</b><br><span class="mut">${x.adr} Adr. · ${Math.ceil(x.we/WEDAY)} Tage</span></td><td><b>${x.mfh}</b> MFH<br><span class="mut">${x.efh} EFH</span></td><td>${x.who.size?esc([...x.who].join(', ')):'<span class="pill off">offen</span>'}</td><td>${span(x.days)}</td><td>${x.done} / ${x.streets.length} Straßen<div class="bar"><div style="width:${pct}%"></div></div></td></tr>`}).join('')}</table></div>`;
  tm.querySelector('.chips').onclick=e=>{const b=e.target.closest('button[data-town]');if(b){gebTown=b.dataset.town;tlHome('geb')}};
  if(gebMap){gebMap.remove();gebMap=null}
  const map=gebMap=L.map('gmap',{scrollWheelZoom:false});
  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap-Mitwirkende'}).addTo(map);
  const bounds=[],gb={};
- const pop=x=>`<b>Gebiet ${x.g}</b> · ${x.adr} Adressen · ${x.mfh} MFH, ${x.efh} EFH<br>Berater: ${x.who.size?esc([...x.who].join(', ')):'noch offen'}<br>Tage: ${span(x.days)}<br>Erledigt: ${x.done} von ${x.streets.length} Straßen<br><button class="pbtn" data-open="${x.g}">Gebietskarte öffnen</button>`;
+ const pop=x=>`<b>Gebiet ${x.g}</b> · ≈ ${x.we} WE · ${x.mfh} MFH, ${x.efh} EFH<br>Berater: ${x.who.size?esc([...x.who].join(', ')):'noch offen'}<br>Tage: ${span(x.days)}<br>Erledigt: ${x.done} von ${x.streets.length} Straßen<br><button class="pbtn" data-open="${x.g}">Gebietskarte öffnen</button>`;
  for(const x of G){gb[x.g]=[];let sx=0,sy=0,sw=0;
   for(const s of x.streets){sx+=s.c[0]*s.a;sy+=s.c[1]*s.a;sw+=s.a;
    if(!s.l.length){L.circleMarker(s.c,{radius:5,color:colOf(x.g),weight:2,fillOpacity:.6}).addTo(map).bindPopup(()=>pop(x));gb[x.g].push(s.c);continue}
@@ -308,7 +395,14 @@ async function gebTab(){
 }
 const gebietOptions=(()=>{let o='<option value="">— frei —</option>';for(const k in TOWNS){o+=`<optgroup label="${esc(TOWNS[k].name)}">`+TOWNS[k].sums.map((a,i)=>`<option value="${k}|${i+1}">${esc(TOWNS[k].name)} · Gebiet ${i+1} (${a} Adr.)</option>`).join('')+'</optgroup>'}return o})();
 
-const PERDAY=150;
+const PERDAY=150,WEDAY=200;
+const needDays=(t,i)=>{const T=TOWNS[t];return T.we?Math.max(1,Math.ceil(T.we[i]/WEDAY)):Math.ceil(T.sums[i]/PERDAY)};
+const sizeTxt=(t,i)=>{const T=TOWNS[t];return T.we?`≈ ${T.we[i]} WE`:`${T.sums[i]} Adr.`};
+const shortTown=t=>TOWNS[t].name.split(' ')[0];
+const mondayOf=d=>{const [y,m,dd]=d.split('-').map(Number);const wd=(new Date(y,m-1,dd).getDay()+6)%7;return iso(new Date(y,m-1,dd-wd))};
+const kw=d=>{const [y,m,dd]=d.split('-').map(Number);const t=new Date(Date.UTC(y,m-1,dd));const n=t.getUTCDay()||7;t.setUTCDate(t.getUTCDate()+4-n);const y0=new Date(Date.UTC(t.getUTCFullYear(),0,1));return Math.ceil(((t-y0)/864e5+1)/7)};
+const WDS=['So','Mo','Di','Mi','Do','Fr','Sa'];const wdOf=d=>{const [y,m,dd]=d.split('-').map(Number);return WDS[new Date(y,m-1,dd).getDay()]};
+let planWeek=null;
 const FREI=new Set(['2026-12-24','2026-12-25','2026-12-26','2026-12-31','2027-01-01','2027-01-06','2027-04-02','2027-04-05','2027-05-01','2027-05-06','2027-05-17','2027-05-27','2027-10-03','2027-11-01','2027-12-24','2027-12-25','2027-12-26','2027-12-31']);
 const addDays=(d,n)=>{const [y,m,dd]=d.split('-').map(Number);return iso(new Date(y,m-1,dd+n))};
 const isWork=d=>{const [y,m,dd]=d.split('-').map(Number);return new Date(y,m-1,dd).getDay()!==0&&!FREI.has(d)};
@@ -322,33 +416,49 @@ async function planTab(){
  const everyone=pf.data;const plan=everyone.filter(p=>p.planbar!==false);const days=dy.data;const A={};as.data.forEach(a=>A[a.day+'|'+a.berater]=a);
  const nameOf={};everyone.forEach(p=>nameOf[p.id]=p.name);
  const holders={},count={};all.data.forEach(a=>{const k=a.town+'|'+a.gebiet;(holders[k]=holders[k]||new Set()).add(a.berater);count[k]=(count[k]||0)+1});
- const open=[];for(const t in TOWNS)TOWNS[t].sums.forEach((adr,i)=>{const k=t+'|'+(i+1),need=Math.ceil(adr/PERDAY),rest=need-(count[k]||0);if(rest>0)open.push({k,t,g:i+1,need,rest})});
+ const open=[];for(const t in TOWNS)TOWNS[t].sums.forEach((adr,i)=>{const k=t+'|'+(i+1),need=needDays(t,i),rest=need-(count[k]||0);if(rest>0)open.push({k,t,g:i+1,need,rest})});
  const optsFor=(pid,v)=>{let o='<option value="">— frei —</option>';for(const k in TOWNS){o+=`<optgroup label="${esc(TOWNS[k].name)}">`+TOWNS[k].sums.map((a,i)=>{const key=k+'|'+(i+1);const others=[...(holders[key]||[])].filter(b=>b!==pid).map(b=>nameOf[b]||'?');const full=others.length>=2&&key!==v;
-  return `<option value="${key}"${key===v?' selected':''}${full?' disabled':''}>${esc(TOWNS[k].name)} · Gebiet ${i+1} (${a} Adr.)${others.length?(full?' – voll: ':' – mit ')+esc(others.join(', ')):''}</option>`}).join('')+'</optgroup>'}return o};
- const inp='min-height:40px;border:1px solid var(--line);border-radius:10px;padding:0 8px;background:var(--paper)';
- let html=`<div class="card pad"><b>So funktioniert die Freigabe</b><p class="mut" style="margin:6px 0 10px">Berater sehen einen Tag erst, wenn du ihn freigibst. Bis dahin kannst du alles umplanen. Ein Gebiet kann höchstens 2 Beratern zugeteilt werden; in der Auswahl steht dabei, wer es schon hat.</p>
- <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn sec sm" id="vorlage">Planvorlage übernehmen</button><input type="date" id="nd" style="${inp}"><button class="btn sec sm" id="addday">Tag hinzufügen</button></div><div id="pm"></div></div>
- <div class="card"><h2><span>Ausfallzeit eintragen</span></h2><div class="pad"><p class="mut" style="margin:0 0 10px">Krank, Urlaub oder ein Termin: Der Berater fällt nur für diesen Zeitraum aus. Seine Einsätze in dieser Zeit werden entfernt, danach ist er wieder normal eingeplant. Seine Gebiete erscheinen unten als „offen“ und lassen sich auf die anderen verteilen.</p>
+  return `<option value="${key}"${key===v?' selected':''}${full?' disabled':''}>${esc(TOWNS[k].name)} · Gebiet ${i+1} (${sizeTxt(k,i)})${others.length?(full?' – voll: ':' – mit ')+esc(others.join(', ')):''}</option>`}).join('')+'</optgroup>'}return o};
+ const D={};days.forEach(d=>D[d.day]=d);
+ if(!planWeek){const f=days.find(d=>d.day>=TODAY);planWeek=mondayOf(f?f.day:TODAY)}
+ const WK=[0,1,2,3,4,5].map(i=>addDays(planWeek,i));
+ const people=everyone.filter(p=>p.planbar!==false||WK.some(d=>A[d+'|'+p.id]));
+ const wkRel=WK.filter(d=>isWork(d)&&D[d]),allRel=wkRel.length&&wkRel.every(d=>D[d].released);
+ let html=`<div class="card"><div class="wk"><button class="btn sec sm" data-wk="-7" aria-label="Woche zurück">‹</button><div><b>KW ${kw(planWeek)}</b><span>${fmtD(WK[0])} – ${fmtD(WK[5])}${WK[5].slice(0,4)}</span></div><button class="btn sec sm" data-wk="7" aria-label="Woche vor">›</button>
+ <span style="flex:1"></span>${allRel?'<span class="pill on">Woche freigegeben</span>':`<button class="btn red sm" id="relweek">Woche freigeben</button>`}</div>
+ <div class="scroll"><table class="grid"><tr><th class="nm">Berater</th>${WK.map(d=>{const x=D[d],w=isWork(d);return `<th class="${d===TODAY?'tday':''}"><div>${wdOf(d)} ${fmtD(d)}</div>${!w?'<span class="pill">frei</span>':x&&x.released?`<button class="rel on" data-rel="${d}" data-v="0" title="Freigabe zurücknehmen">✓ frei&shy;gegeben</button>`:`<button class="rel" data-rel="${d}" data-v="1">freigeben</button>`}</th>`}).join('')}</tr>
+ ${people.map(p=>`<tr><td class="nm"><b>${esc(p.name.split(' ')[0])}</b></td>${WK.map(d=>{if(!isWork(d))return '<td class="off"></td>';const a=A[d+'|'+p.id],x=absOf(p.id,d);
+   if(x&&!a)return `<td><span class="cab">${esc(x.grund)}</span></td>`;
+   if(a)return `<td><button class="cell" data-day="${d}" data-p="${p.id}" style="--gc:${colOf(a.gebiet)}"><b>${esc(shortTown(a.town))} ${a.gebiet}</b>${a.part?`<small>Tag ${a.part}/${a.parts}</small>`:''}</button></td>`;
+   return `<td><button class="cell empty" data-day="${d}" data-p="${p.id}" aria-label="${esc(p.name)} ${fmtD(d)} einplanen">+</button></td>`}).join('')}</tr>`).join('')}</table></div>
+ <div class="pad mut" style="padding-top:8px">Feld antippen zum Ändern. Berater sehen einen Tag erst nach der Freigabe. Höchstens 2 Berater pro Gebiet.</div><div class="pad" style="padding-top:0" id="pm"></div></div>`;
+ if(open.length)html+=`<div class="card pad"><b>Offene Gebiete: ${open.length}</b> <span class="mut">(${open.reduce((x,o)=>x+o.rest,0)} Berater-Tage)</span><p class="mut" style="margin:6px 0 10px">${open.slice(0,40).map(o=>esc(TOWNS[o.t].name)+' '+o.g+(o.rest<o.need?` (${o.rest} von ${o.need} Tagen)`:'')).join(' · ')}${open.length>40?' …':''}</p>
+ <button class="btn ok sm" id="fill">Offene Gebiete einplanen</button> <span class="mut">Verteilt sie ab morgen auf freie Tage der Berater – Ausfallzeiten und freigegebene Tage bleiben unberührt.</span></div>`;
+ html+=`<details class="card"${ab.data.length?" open":""}><summary>Ausfallzeiten (${ab.data.length})</summary><div class="pad"><p class="mut" style="margin:0 0 10px">Krank, Urlaub oder ein Termin: Der Berater fällt nur für diesen Zeitraum aus. Seine Einsätze in dieser Zeit werden entfernt, danach ist er wieder normal eingeplant. Seine Gebiete erscheinen unten als „offen“ und lassen sich auf die anderen verteilen.</p>
  <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><select id="abp" class="ctl" aria-label="Berater">${everyone.map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join('')}</select>
  <label class="mut">von <input type="date" id="abv" class="ctl" value="${addDays(TODAY,1)}" required></label><label class="mut">bis <input type="date" id="abb" class="ctl" value="${addDays(TODAY,1)}" required></label>
  <select id="abg" class="ctl" aria-label="Grund"><option>Krank</option><option>Urlaub</option><option>Sonstiges</option></select><button class="btn red sm" id="abgo">Ausfallzeit eintragen</button></div></div>
- ${ab.data.length?`<table><tr><th>Berater</th><th>Zeitraum</th><th>Grund</th><th></th></tr>${ab.data.map(x=>`<tr><td><b>${esc(nameOf[x.berater]||'?')}</b></td><td>${fmtD(x.von)}${x.bis!==x.von?' – '+fmtD(x.bis):''}</td><td><span class="pill abs">${esc(x.grund)}</span></td><td style="text-align:right"><button class="btn sec sm" data-delabs="${x.id}">Löschen</button></td></tr>`).join('')}</table>`:''}</div>`;
- if(open.length)html+=`<div class="card pad"><b>Offene Gebiete: ${open.length}</b> <span class="mut">(${open.reduce((x,o)=>x+o.rest,0)} Berater-Tage)</span><p class="mut" style="margin:6px 0 10px">${open.slice(0,40).map(o=>esc(TOWNS[o.t].name)+' '+o.g+(o.rest<o.need?` (${o.rest} von ${o.need} Tagen)`:'')).join(' · ')}${open.length>40?' …':''}</p>
- <button class="btn ok sm" id="fill">Offene Gebiete einplanen</button> <span class="mut">Verteilt sie ab morgen auf freie Tage der Berater – Ausfallzeiten und freigegebene Tage bleiben unberührt.</span></div>`;
- if(!days.length)html+=`<div class="card pad"><b>Noch keine Tage geplant.</b><p class="mut" style="margin:6px 0 0">Lege zuerst unter „Berater“ alle Zugänge an und übernimm dann die Planvorlage.</p></div>`;
- for(const d of days){
-  const rows=everyone.filter(p=>p.planbar!==false||A[d.day+'|'+p.id]);
-  html+=`<div class="card ${d.day===TODAY?'today':''}"><h2><span>${fmtDay(d.day)}</span>${d.released?'<span class="pill on">Freigegeben</span>':'<span class="pill off">Nicht freigegeben</span>'}<button class="btn ${d.released?'sec':'ok'} sm" data-rel="${d.day}" data-v="${d.released?0:1}">${d.released?'Freigabe zurücknehmen':'Freigeben'}</button></h2>`+
-  rows.map(p=>{const a=A[d.day+'|'+p.id];const v=a?a.town+'|'+a.gebiet:'';const x=absOf(p.id,d.day);if(x&&!a)return `<div class="row"><b>${esc(p.name)}</b><span class="pill abs">abwesend · ${esc(x.grund)}</span></div>`;return `<div class="row"><b>${esc(p.name)}</b><select data-day="${d.day}" data-p="${p.id}" aria-label="Einsatz ${esc(p.name)} am ${d.day}">${optsFor(p.id,v)}</select>${a&&a.part?`<span class="mut">Tag ${a.part}/${a.parts}</span>`:''}</div>`}).join('')+`</div>`}
+ ${ab.data.length?`<table><tr><th>Berater</th><th>Zeitraum</th><th>Grund</th><th></th></tr>${ab.data.map(x=>`<tr><td><b>${esc(nameOf[x.berater]||'?')}</b></td><td>${fmtD(x.von)}${x.bis!==x.von?' – '+fmtD(x.bis):''}</td><td><span class="pill abs">${esc(x.grund)}</span></td><td style="text-align:right"><button class="btn sec sm" data-delabs="${x.id}">Löschen</button></td></tr>`).join('')}</table>`:''}</details>`;
+ html+=`<details class="card"><summary>Planvorlage und weitere Tage</summary><div class="pad"><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn sec sm" id="vorlage">Planvorlage übernehmen</button><input type="date" id="nd" class="ctl"><button class="btn sec sm" id="addday">Tag hinzufügen</button></div></div></details>`;
+ html+=`<div class="modal" id="cm" hidden><div class="mbox"><b id="cmt"></b><select id="cms" class="ctl" style="width:100%;margin:12px 0"></select><div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn sec sm" id="cmx">Abbrechen</button><button class="btn sec sm" id="cmf">Frei</button><button class="btn red sm" id="cmo">Speichern</button></div></div></div>`;
  tm.innerHTML=html;
  const pm=document.getElementById('pm');
  const done=async(type,text)=>{const y=scrollY;await planTab();scrollTo(0,y);msg(document.getElementById('pm'),type,text);document.getElementById('pm').scrollIntoView({block:'center'})};
  tm.onchange=async e=>{const s=e.target.closest('select[data-day]');if(!s)return;const day=s.dataset.day,p=s.dataset.p;
-  const r=s.value?await sb.from('assignments').upsert({day,berater:p,town:s.value.split('|')[0],gebiet:+s.value.split('|')[1],part:null,parts:null},{onConflict:'day,berater'}):await sb.from('assignments').delete().eq('day',day).eq('berater',p);
-  if(r.error){await planTab();msg(document.getElementById('pm'),'err',errText(r.error))}else{const y=scrollY;await planTab();scrollTo(0,y)}};
+  };
+ const setCell=async(day,p,val)=>{if(val&&!D[day]){const r0=await sb.from('days').upsert({day},{onConflict:'day',ignoreDuplicates:true});if(r0.error)return done('err',errText(r0.error))}
+  const r=val?await sb.from('assignments').upsert({day,berater:p,town:val.split('|')[0],gebiet:+val.split('|')[1],part:null,parts:null},{onConflict:'day,berater'}):await sb.from('assignments').delete().eq('day',day).eq('berater',p);
+  if(r.error)return done('err',errText(r.error));const y=scrollY;await planTab();scrollTo(0,y)};
  tm.onclick=async e=>{
+  const wb=e.target.closest('button[data-wk]');if(wb){planWeek=addDays(planWeek,+wb.dataset.wk);return planTab()}
+  const cb=e.target.closest('button.cell');
+  if(cb){const m=document.getElementById('cm'),a=A[cb.dataset.day+'|'+cb.dataset.p];document.getElementById('cmt').textContent=`${nameOf[cb.dataset.p]} · ${wdOf(cb.dataset.day)} ${fmtD(cb.dataset.day)}`;
+   document.getElementById('cms').innerHTML=optsFor(cb.dataset.p,a?a.town+'|'+a.gebiet:'');m.hidden=false;
+   document.getElementById('cmx').onclick=()=>m.hidden=true;m.onclick=ev=>{if(ev.target===m)m.hidden=true};document.getElementById('cmf').onclick=()=>{m.hidden=true;setCell(cb.dataset.day,cb.dataset.p,'')};document.getElementById('cmo').onclick=()=>{m.hidden=true;setCell(cb.dataset.day,cb.dataset.p,document.getElementById('cms').value)};return}
+  if(e.target.id==='relweek'){const ds=WK.filter(d=>isWork(d)&&(D[d]||people.some(p=>A[d+'|'+p.id])));if(!ds.length)return done('info','In dieser Woche ist nichts geplant.');
+   const r=await sb.from('days').upsert(ds.map(d=>({day:d,released:true,released_at:new Date().toISOString()})),{onConflict:'day'});if(r.error)return done('err',errText(r.error));return done('okm',`KW ${kw(planWeek)} ist freigegeben (${ds.length} Tage).`)}
   const rb=e.target.closest('button[data-rel]');
-  if(rb){const v=rb.dataset.v==='1';const r=await sb.from('days').update({released:v,released_at:v?new Date().toISOString():null}).eq('day',rb.dataset.rel);if(r.error)return msg(pm,'err',errText(r.error));const y=scrollY;await planTab();return scrollTo(0,y)}
+  if(rb){const v=rb.dataset.v==='1';const r=D[rb.dataset.rel]?await sb.from('days').update({released:v,released_at:v?new Date().toISOString():null}).eq('day',rb.dataset.rel):await sb.from('days').upsert({day:rb.dataset.rel,released:v,released_at:v?new Date().toISOString():null},{onConflict:'day'});if(r.error)return msg(pm,'err',errText(r.error));const y=scrollY;await planTab();return scrollTo(0,y)}
   if(e.target.id==='addday'){const v=document.getElementById('nd').value;if(!v)return msg(pm,'err','Bitte ein Datum wählen.');const r=await sb.from('days').upsert({day:v},{onConflict:'day',ignoreDuplicates:true});if(r.error)return msg(pm,'err',errText(r.error));return planTab()}
   if(e.target.id==='abgo'){
    const pid=document.getElementById('abp').value,von=document.getElementById('abv').value,bis=document.getElementById('abb').value,grund=document.getElementById('abg').value;
@@ -456,6 +566,7 @@ async function teamTab(){
  };
 }
 
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 sb.auth.onAuthStateChange(ev=>{if(ev==='SIGNED_OUT'&&me)showLogin()});
 start();
 }
