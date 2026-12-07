@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Gebietskarte __TOWN__</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<style>
+:root{--ink:#16191d;--mut:#5d646c;--paper:#fff;--line:#e2ded5;--c:#2f5bd8}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:#eee}
+#map{position:fixed;inset:0}
+.bar{position:fixed;left:10px;right:10px;top:calc(10px + env(safe-area-inset-top));z-index:500;display:flex;gap:8px;align-items:center}
+.chip{flex:1;min-width:0;background:var(--paper);border-radius:14px;padding:9px 12px;box-shadow:0 2px 10px rgba(0,0,0,.18);display:flex;align-items:center;gap:10px}
+.dot{width:30px;height:30px;flex:none;border-radius:50%;background:var(--c);color:#fff;font-weight:700;display:grid;place-items:center}
+.chip b{display:block;font-size:17px}
+.chip span{color:var(--mut);font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+.btn{border:0;background:var(--paper);border-radius:14px;min-height:48px;padding:0 14px;font:600 15px system-ui,sans-serif;color:var(--ink);box-shadow:0 2px 10px rgba(0,0,0,.18);cursor:pointer}
+.btn.dark{background:var(--ink);color:#fff}
+.panel{position:fixed;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:500;display:flex;flex-direction:column;gap:8px}
+.status{background:var(--paper);border-radius:14px;padding:12px 14px;box-shadow:0 2px 10px rgba(0,0,0,.18);font-size:16px;border-left:8px solid #999}
+.status.in{border-left-color:#1f9d55}.status.out{border-left-color:#e0312b}
+.status small{display:block;color:var(--mut);font-size:13px;margin-top:2px}
+.row{display:flex;gap:8px}.row .btn{flex:1}
+.sheet{position:fixed;inset:auto 0 0 0;max-height:70%;z-index:600;background:var(--paper);border-radius:18px 18px 0 0;box-shadow:0 -4px 20px rgba(0,0,0,.25);display:none;flex-direction:column;padding-bottom:env(safe-area-inset-bottom)}
+.sheet.on{display:flex}
+.sheet header{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border-bottom:1px solid var(--line);font-weight:700}
+.sheet ul{list-style:none;margin:0;padding:0;overflow:auto}
+.sheet li{display:flex;align-items:center;gap:8px;padding:6px 10px 6px 16px;border-bottom:1px solid var(--line)}
+.sheet li button.s{flex:1;text-align:left;border:0;background:none;font:16px system-ui,sans-serif;min-height:44px;color:var(--ink);cursor:pointer}
+.sheet li small{color:var(--mut);font-size:13px;white-space:nowrap}
+.sheet li a{font-size:14px;font-weight:600;color:var(--c);text-decoration:none;padding:10px 6px;white-space:nowrap}
+.over{position:fixed;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:500;background:var(--paper);border-radius:16px;padding:14px;box-shadow:0 2px 12px rgba(0,0,0,.2)}
+.over h1{font-size:20px;margin:0 0 10px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px}
+.grid a{display:flex;align-items:center;gap:8px;padding:10px;border-radius:12px;border:2px solid;text-decoration:none;color:var(--ink);font-weight:600}
+.grid a i{width:26px;height:26px;border-radius:50%;color:#fff;display:grid;place-items:center;font-style:normal;font-size:14px;flex:none}
+.me{width:20px;height:20px;border-radius:50%;background:#1a73e8;border:3px solid #fff;box-shadow:0 0 0 2px rgba(26,115,232,.35),0 1px 4px rgba(0,0,0,.4)}
+.leaflet-control-attribution{font-size:10px}
+</style>
+</head>
+<body>
+<div id="map"></div>
+<div id="ui"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+{
+const ST=__DATA__;
+const COL=["#e0312b","#1f9d55","#2f5bd8","#f08a17","#8e3bc4","#0fa3b8","#d6339b","#8a5a24","#6f7d12","#1d2b7a"];
+const K=Math.max(...ST.map(s=>s.t));
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ui=document.getElementById('ui');
+const map=L.map('map',{zoomControl:false,attributionControl:true});
+const osm=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap-Mitwirkende'});
+const sat=L.layerGroup([
+ L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,attribution:'Luftbild © Esri'}),
+ L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}',{maxZoom:19})]);
+osm.addTo(map);
+let satOn=false;
+
+function route(){
+ const h=parseInt((location.hash||'').replace('#',''),10);
+ return h>=1&&h<=K?h:0;
+}
+let layers=L.layerGroup().addTo(map);
+let T=0;
+
+function draw(){
+ T=route();layers.clearLayers();
+ const bounds=[];
+ // andere Gebiete schwach, eigenes kräftig
+ for(const s of ST){
+  if(!s.l.length){const mine=!T||s.t===T;L.circleMarker(s.c,{radius:mine?8:5,color:COL[s.t-1],weight:3,fillOpacity:mine?.6:.2,opacity:mine?.95:.35}).addTo(layers).bindPopup(`<b>${esc(s.n)}</b><br>${s.a} Adressen · Gebiet ${s.t}<br><a href="${nav(s)}">Hinlaufen mit Google Maps</a>`);if(mine)bounds.push(s.c);continue}
+  const mine=!T||s.t===T;
+  if(T&&mine)L.polyline(s.l,{color:COL[s.t-1],weight:20,opacity:.28,lineCap:'round',interactive:false}).addTo(layers);
+  const pl=L.polyline(s.l,{color:COL[s.t-1],weight:mine?(T?6:5):3,opacity:mine?.95:.35,lineCap:'round'}).addTo(layers);
+  pl.bindPopup(`<b>${esc(s.n)}</b><br>${s.a} Adressen · Gebiet ${s.t}<br><a href="${nav(s)}">Hinlaufen mit Google Maps</a>`);
+  if(mine)s.l.forEach(l=>l.forEach(p=>bounds.push(p)));
+ }
+ if(bounds.length)map.fitBounds(bounds,{padding:[30,30],paddingTopLeft:[20,90],paddingBottomRight:[20,T?170:220]});
+ T?ui.innerHTML=terrUI():ui.innerHTML=overUI();
+ document.documentElement.style.setProperty('--c',T?COL[T-1]:'#2f5bd8');
+ bind();
+ if(T)startGPS();
+}
+const nav=s=>`https://www.google.com/maps/dir/?api=1&destination=${s.c[0]},${s.c[1]}&travelmode=walking`;
+const mineList=()=>ST.filter(s=>s.t===T).sort((a,b)=>a.n.localeCompare(b.n,'de'));
+function terrUI(){
+ const m=mineList(),adr=m.reduce((x,s)=>x+s.a,0);
+ return `<div class="bar"><div class="chip"><div class="dot">${T}</div><div style="min-width:0"><b>Gebiet ${T} · __TOWN__</b><span>${adr} Adressen · ${m.length} Straßen</span></div></div><button class="btn" id="lay">Satellit</button></div>
+ <div class="panel"><div class="status" id="st">Standort wird gesucht …<small>Bitte den Standortzugriff erlauben.</small></div>
+ <div class="row"><button class="btn dark" id="me">Wo bin ich?</button><button class="btn" id="ls">Meine Straßen</button></div></div>
+ <div class="sheet" id="sh"><header>Gebiet ${T}: ${m.length} Straßen<button class="btn" id="cl" style="box-shadow:none;min-height:40px">Schließen</button></header><ul>${m.map(s=>`<li><button class="s" data-i="${ST.indexOf(s)}">${esc(s.n)}</button><small>${s.a} Adr.</small><a href="${nav(s)}">Hinlaufen</a></li>`).join('')}</ul></div>`;
+}
+function overUI(){
+ const sums=Array(K).fill(0);ST.forEach(s=>sums[s.t-1]+=s.a);
+ return `<div class="bar"><div class="chip"><div style="min-width:0"><b>__TOWN__ · alle Gebiete</b><span>Gebiet antippen, um es zu öffnen</span></div></div><button class="btn" id="lay">Satellit</button></div>
+ <div class="over"><h1>Gebiet wählen</h1><div class="grid">${sums.map((a,i)=>`<a href="#${i+1}" style="border-color:${COL[i]}"><i style="background:${COL[i]}">${i+1}</i>Gebiet ${i+1}<small style="color:var(--mut);font-weight:400;margin-left:auto">${a}</small></a>`).join('')}</div></div>`;
+}
+function bind(){
+ const lay=document.getElementById('lay');
+ lay&&(lay.textContent=satOn?'Karte':'Satellit',lay.onclick=()=>{satOn=!satOn;if(satOn){map.removeLayer(osm);sat.addTo(map)}else{map.removeLayer(sat);osm.addTo(map)}lay.textContent=satOn?'Karte':'Satellit'});
+ const me=document.getElementById('me');me&&(me.onclick=()=>{if(pos)map.setView(pos,18);else startGPS(true)});
+ const sh=document.getElementById('sh');
+ const ls=document.getElementById('ls');ls&&(ls.onclick=()=>sh.classList.add('on'));
+ const cl=document.getElementById('cl');cl&&(cl.onclick=()=>sh.classList.remove('on'));
+ sh&&sh.addEventListener('click',e=>{const b=e.target.closest('button.s');if(!b)return;const s=ST[+b.dataset.i];sh.classList.remove('on');const bb=L.latLngBounds(s.l.flat().length?s.l.flat():[s.c]);map.fitBounds(bb,{maxZoom:18,padding:[60,60]});});
+}
+
+// GPS
+let watch=null,pos=null,meMk=null,acc=null,first=true;
+function startGPS(center){
+ if(!('geolocation' in navigator)){setStatus('out','Standort nicht verfügbar','Dieses Handy oder dieser Browser gibt keinen Standort frei.');return}
+ if(watch!==null){if(center&&pos)map.setView(pos,18);return}
+ watch=navigator.geolocation.watchPosition(p=>{
+  pos=[p.coords.latitude,p.coords.longitude];
+  if(!meMk){meMk=L.marker(pos,{icon:L.divIcon({className:'',html:'<div class="me"></div>',iconSize:[20,20],iconAnchor:[10,10]}),interactive:false,zIndexOffset:1000}).addTo(map);acc=L.circle(pos,{radius:p.coords.accuracy,color:'#1a73e8',weight:1,fillOpacity:.1,interactive:false}).addTo(map)}
+  else{meMk.setLatLng(pos);acc.setLatLng(pos).setRadius(p.coords.accuracy)}
+  if(first&&center)map.setView(pos,18);first=false;
+  check();
+ },err=>{watch=null;setStatus('out','Kein Standort',err.code===1?'Standortzugriff wurde abgelehnt. In den Browser-Einstellungen für diese Seite erlauben.':'Standort konnte nicht ermittelt werden. Draußen klappt es meist besser.')},{enableHighAccuracy:true,maximumAge:5000,timeout:20000});
+}
+function segDist(p,a,b){const kx=Math.cos(p[0]*Math.PI/180)*111320,ky=110540;const ax=(a[1]-p[1])*kx,ay=(a[0]-p[0])*ky,bx=(b[1]-p[1])*kx,by=(b[0]-p[0])*ky;const dx=bx-ax,dy=by-ay,l=dx*dx+dy*dy;let t=l?-(ax*dx+ay*dy)/l:0;t=Math.max(0,Math.min(1,t));return Math.hypot(ax+t*dx,ay+t*dy)}
+function nearest(filter){let best=null,bd=1e9;for(const s of ST){if(filter&&!filter(s))continue;for(const l of s.l)for(let i=1;i<l.length;i++){const d=segDist(pos,l[i-1],l[i]);if(d<bd){bd=d;best=s}}if(!s.l.length){const d=segDist(pos,s.c,s.c);if(d<bd){bd=d;best=s}}}return[best,bd]}
+function check(){
+ if(!T||!pos)return;
+ const [s,d]=nearest();
+ if(s&&d<45&&s.t===T){setStatus('in',`Du bist richtig: ${s.n}`,`Gebiet ${T} · ${s.a} Adressen in dieser Straße`);return}
+ const [m,dm]=nearest(x=>x.t===T);
+ const where=s&&d<45?`Du bist in ${s.n} (Gebiet ${s.t})`:'Du bist außerhalb deines Gebiets';
+ setStatus('out',where,m?`Nächste Straße von dir: ${m.n}, ca. ${dm<1000?Math.round(dm/10)*10+' m':(dm/1000).toFixed(1).replace('.',',')+' km'}`:'');
+}
+function setStatus(c,t,sm){const el=document.getElementById('st');if(!el)return;el.className='status '+c;el.innerHTML=`${esc(t)}<small>${esc(sm)}</small>`}
+
+window.addEventListener('hashchange',()=>{draw();check()});
+draw();
+}
+</script>
+</body>
+</html>
