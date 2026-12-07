@@ -1,0 +1,171 @@
+{
+ "sinsheim": {
+  "name": "Sinsheim",
+  "plz": "74889",
+  "adressen": 10488,
+  "gebiete": 27,
+  "je_gebiet": [
+   371,
+   388,
+   398,
+   403,
+   388,
+   391,
+   392,
+   388,
+   390,
+   405,
+   367,
+   369,
+   408,
+   386,
+   377,
+   385,
+   403,
+   368,
+   387,
+   398,
+   372,
+   390,
+   406,
+   371,
+   401,
+   402,
+   384
+  ],
+  "strassen": 651,
+  "ortsteile": [
+   "Eschelbach",
+   "Waldangelloch",
+   "Dühren",
+   "Hoffenheim",
+   "Hilsbach",
+   "Weiler",
+   "Steinsfurt",
+   "Rohrbach",
+   "Reihen",
+   "Adersbach",
+   "Ehrstädt",
+   "Hasselbach"
+  ],
+  "stand": "2026-12-07"
+ },
+ "neuenstadt": {
+  "name": "Neuenstadt am Kocher",
+  "plz": "74196",
+  "adressen": 3122,
+  "gebiete": 8,
+  "je_gebiet": [
+   381,
+   400,
+   377,
+   398,
+   410,
+   386,
+   387,
+   383
+  ],
+  "strassen": 243,
+  "ortsteile": [
+   "Kochertürn",
+   "Stein am Kocher",
+   "Bürg",
+   "Cleversulzbach"
+  ],
+  "stand": "2026-12-07"
+ },
+ "eberstadt": {
+  "name": "Eberstadt",
+  "plz": "74246",
+  "adressen": 1055,
+  "gebiete": 3,
+  "je_gebiet": [
+   380,
+   328,
+   347
+  ],
+  "strassen": 98,
+  "ortsteile": [
+   "Klingenhof"
+  ],
+  "stand": "2026-12-07"
+ },
+ "oedheim": {
+  "name": "Oedheim",
+  "plz": "74229",
+  "adressen": 2070,
+  "gebiete": 5,
+  "je_gebiet": [
+   415,
+   423,
+   413,
+   397,
+   422
+  ],
+  "strassen": 125,
+  "ortsteile": [
+   "Degmarn"
+  ],
+  "stand": "2026-12-07"
+ },
+ "neudenau": {
+  "name": "Neudenau",
+  "plz": "74861",
+  "adressen": 1935,
+  "gebiete": 5,
+  "je_gebiet": [
+   370,
+   406,
+   398,
+   363,
+   398
+  ],
+  "strassen": 148,
+  "ortsteile": [
+   "Siglingen",
+   "Herbolzheim"
+  ],
+  "stand": "2026-12-07"
+ },
+ "gundelsheim": {
+  "name": "Gundelsheim",
+  "plz": "74831",
+  "adressen": 2349,
+  "gebiete": 6,
+  "je_gebiet": [
+   412,
+   366,
+   379,
+   404,
+   397,
+   391
+  ],
+  "strassen": 198,
+  "ortsteile": [
+   "Böttingen",
+   "Obergriesheim",
+   "Bachenau",
+   "Höchstberg",
+   "Tiefenbach"
+  ],
+  "stand": "2026-12-07"
+ },
+ "hassmersheim": {
+  "name": "Haßmersheim",
+  "plz": "74855",
+  "adressen": 1549,
+  "gebiete": 4,
+  "je_gebiet": [
+   399,
+   402,
+   374,
+   374
+  ],
+  "strassen": 111,
+  "ortsteile": [
+   "Neckarmühlbach",
+   "Hochhausen"
+  ],
+  "stand": "2026-12-07"
+ }
+}
