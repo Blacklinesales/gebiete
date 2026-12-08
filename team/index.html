@@ -100,7 +100,8 @@ details.card>summary::before{content:'▸ ';color:var(--red)}details.card[open]>
 .efh{display:inline-block;width:10px;height:10px;border-radius:50%;background:#fff;border:2px solid #151416;vertical-align:middle;margin:0 3px 0 8px}
 .lg{display:block;font-size:13px;color:var(--mut);margin-top:3px}
 /* Karte */
-#mv{position:fixed;inset:0;z-index:50;background:#ddd}
+#mv{position:fixed;inset:0;z-index:700;background:#ddd;isolation:isolate}
+.leaflet-container{isolation:isolate;z-index:0}
 #mv .map{position:absolute;inset:0}
 .mbar{position:absolute;left:10px;right:10px;top:calc(10px + env(safe-area-inset-top));z-index:500;display:flex;gap:8px}
 .chip{flex:1;min-width:0;background:var(--paper);border-radius:14px;padding:8px 12px;box-shadow:0 2px 10px rgba(0,0,0,.18)}
