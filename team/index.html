@@ -122,6 +122,20 @@ details.card>summary::before{content:'▸ ';color:var(--red)}details.card[open]>
 .sheet li small{color:var(--mut);white-space:nowrap}
 .me{width:20px;height:20px;border-radius:50%;background:#1a73e8;border:3px solid #fff;box-shadow:0 0 0 2px rgba(26,115,232,.35),0 1px 4px rgba(0,0,0,.4)}
 .pbtn{margin-top:8px;border:0;border-radius:8px;background:var(--ok);color:#fff;font-weight:600;padding:8px 12px}
+
+/* Handy: Tabellen als Karten untereinander, alle Knöpfe sichtbar */
+@media (max-width:760px){
+ .tabs{flex-wrap:wrap;overflow:visible;gap:6px;padding:8px 10px}
+ .tabs button{padding:8px 13px;font-size:14px}
+ table:not(.grid),table:not(.grid)>tbody,table:not(.grid) tr,table:not(.grid) td{display:block;width:auto!important}
+ table:not(.grid) tr.hd{display:none}
+ table:not(.grid) tr{padding:10px 14px;border-top:1px solid var(--line)}
+ table:not(.grid) td{border:0;padding:3px 0;white-space:normal!important}
+ table:not(.grid) td[data-l]::before{content:attr(data-l) ": ";color:var(--mut);font-size:13px;font-weight:700}
+ table:not(.grid) td:last-child{display:flex;flex-wrap:wrap;gap:8px;padding-top:6px}
+ table:not(.grid) td:last-child:empty{display:none}
+ table:not(.grid) td .btn.sm{min-height:42px;padding:0 14px}
+}
 </style>
 </head>
 <body>
@@ -130,6 +144,11 @@ details.card>summary::before{content:'▸ ';color:var(--red)}details.card[open]>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
 <script src="config.js"></script>
 <script src="daten.js"></script>
+<script>
+// Tabellen fürs Handy beschriften (Spaltenname vor jedem Wert)
+(function(){function lab(){document.querySelectorAll('table:not(.grid):not([data-lb])').forEach(t=>{t.dataset.lb=1;const h=t.querySelector('tr');if(!h||!h.querySelector('th'))return;h.classList.add('hd');const n=[...h.children].map(x=>x.textContent.trim());t.querySelectorAll('tr').forEach(r=>{if(r===h)return;[...r.children].forEach((c,i)=>{if(n[i])c.dataset.l=n[i]})})})}
+new MutationObserver(lab).observe(document.documentElement,{childList:true,subtree:true});document.addEventListener('DOMContentLoaded',lab)})();
+</script>
 <script>
 {
 const DOMAIN='team.blacklinesales.com';
@@ -261,9 +280,9 @@ async function openMap(town,g,back){
  const pop=s=>`<b>${esc(s.n)}</b><br>${s.a} Adressen${done.has(s.n)?' · <b style="color:#1f9d55">erledigt</b>':''}<br><a href="${nav(s)}">Hinlaufen mit Google Maps</a><br><button class="pbtn" data-n="${esc(s.n)}">${done.has(s.n)?'Wieder öffnen':'Als erledigt abhaken'}</button>`;
  function drawLayers(){layers.clearLayers();
   for(const s of ST){const own=s.t===g,dn=own&&done.has(s.n),col=dn?'#8a9099':colOf(s.t);
-   if(!s.l.length){L.circleMarker(s.c,{radius:own?8:4,color:col,weight:3,fillOpacity:own?.6:.15,opacity:own?.95:.25,interactive:own}).addTo(layers).bindPopup(()=>pop(s));continue}
-   if(own&&!dn)L.polyline(s.l,{color:col,weight:20,opacity:.28,lineCap:'round',interactive:false}).addTo(layers);
-   const pl=L.polyline(s.l,{color:col,weight:own?6:2,opacity:own?.95:.25,lineCap:'round',dashArray:dn?'1 9':null,interactive:own}).addTo(layers);if(own)pl.bindPopup(()=>pop(s))}}
+   if(!s.l.length){L.circleMarker(s.c,{radius:own?8:4,color:col,weight:3,fillOpacity:own?.45:.12,opacity:own?.65:.2,interactive:own}).addTo(layers).bindPopup(()=>pop(s));continue}
+   if(own&&!dn)L.polyline(s.l,{color:col,weight:20,opacity:.14,lineCap:'round',interactive:false}).addTo(layers);
+   const pl=L.polyline(s.l,{color:col,weight:own?6:2,opacity:own?.6:.2,lineCap:'round',dashArray:dn?'1 9':null,interactive:own}).addTo(layers);if(own)pl.bindPopup(()=>pop(s))}}
  function drawUI(){
   const adr=mine.reduce((x,s)=>x+s.a,0),dnS=mine.filter(s=>done.has(s.n)),pct=adr?Math.round(dnS.reduce((x,s)=>x+s.a,0)/adr*100):0;
   host.querySelector('#mchip').innerHTML=`<b>${esc(townName(town))} · Gebiet ${g}</b><span>${dnS.length} von ${mine.length} Straßen · ${pct} %</span><span class="lg"><i class="mfh sm">M</i>${myH.filter(x=>x[2]===1).length} MFH <i class="efh"></i>${myH.filter(x=>x[2]===0).length} EFH</span><div class="bar"><div style="width:${pct}%"></div></div>`;
@@ -383,8 +402,8 @@ async function gebTab(){
  for(const x of G){gb[x.g]=[];let sx=0,sy=0,sw=0;
   for(const s of x.streets){sx+=s.c[0]*s.a;sy+=s.c[1]*s.a;sw+=s.a;
    if(!s.l.length){L.circleMarker(s.c,{radius:5,color:colOf(x.g),weight:2,fillOpacity:.6}).addTo(map).bindPopup(()=>pop(x));gb[x.g].push(s.c);continue}
-   L.polyline(s.l,{color:colOf(x.g),weight:14,opacity:.22,lineCap:'round',interactive:false}).addTo(map);
-   L.polyline(s.l,{color:colOf(x.g),weight:4,opacity:.95,lineCap:'round'}).addTo(map).bindPopup(()=>pop(x));
+   L.polyline(s.l,{color:colOf(x.g),weight:14,opacity:.12,lineCap:'round',interactive:false}).addTo(map);
+   L.polyline(s.l,{color:colOf(x.g),weight:4,opacity:.6,lineCap:'round'}).addTo(map).bindPopup(()=>pop(x));
    s.l.forEach(l=>l.forEach(p=>{bounds.push(p);gb[x.g].push(p)}))}
   if(sw)L.marker([sx/sw,sy/sw],{icon:L.divIcon({className:'',html:`<div class="glabel" style="background:${colOf(x.g)}">${x.g}</div>`,iconSize:[30,30],iconAnchor:[15,15]})}).addTo(map).bindPopup(()=>pop(x));
  }

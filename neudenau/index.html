@@ -83,9 +83,9 @@ function drawLayers(){
  layers.clearLayers();const bounds=[];
  for(const s of ST){
   const mine=!T||s.t===T,dn=T&&s.t===T&&isDone(s),col=dn?GREY:COL[s.t-1];
-  if(!s.l.length){L.circleMarker(s.c,{radius:mine?8:5,color:col,weight:3,fillOpacity:mine?.6:.2,opacity:mine?.95:.35}).addTo(layers).bindPopup(()=>pop(s));if(mine)bounds.push(s.c);continue}
-  if(T&&mine&&!dn)L.polyline(s.l,{color:col,weight:20,opacity:.28,lineCap:'round',interactive:false}).addTo(layers);
-  L.polyline(s.l,{color:col,weight:mine?(T?6:5):3,opacity:mine?(dn?.8:.95):.35,lineCap:'round',dashArray:dn?'1 9':null}).addTo(layers).bindPopup(()=>pop(s));
+  if(!s.l.length){L.circleMarker(s.c,{radius:mine?8:5,color:col,weight:3,fillOpacity:mine?.45:.15,opacity:mine?.65:.25}).addTo(layers).bindPopup(()=>pop(s));if(mine)bounds.push(s.c);continue}
+  if(T&&mine&&!dn)L.polyline(s.l,{color:col,weight:20,opacity:.14,lineCap:'round',interactive:false}).addTo(layers);
+  L.polyline(s.l,{color:col,weight:mine?(T?6:5):3,opacity:mine?(dn?.55:.6):.25,lineCap:'round',dashArray:dn?'1 9':null}).addTo(layers).bindPopup(()=>pop(s));
   if(mine)s.l.forEach(l=>l.forEach(p=>bounds.push(p)));
  }
  return bounds;
