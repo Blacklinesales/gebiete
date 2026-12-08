@@ -201,7 +201,50 @@ function run(dir) {
       }
       if (!moved) break;
     }
-    members.forEach(k => own[k] = K + loc.get(k)); K += Kc;
+    // Grenzen zwischen den Häusern ziehen: jedes Haus gehört zum nächsten Gebietskern
+    // (gewichtete Voronoi-Zellen mit Ausgleich der Wohneinheiten). Die Flächen überschneiden sich so nicht.
+    const HH = [];
+    for (const k of members) { const pt = parts[k]; pt.H.forEach(i => HH.push({ i, p: hp[i], w: H[i][6], k })); if (pt.extra || !pt.H.length) HH.push({ i: -1, p: XY(...pt.c), w: pt.extra || Math.max(1, pt.we), k }); }
+    const C = Array.from({ length: Kc }, (_, d) => ({ x: D[d].S[1] / D[d].S[0], y: D[d].S[2] / D[d].S[0] }));
+    const B = new Array(Kc).fill(0), asg = new Array(HH.length).fill(0), tgt = Wc / Kc;
+    const assign = () => { const load = new Array(Kc).fill(0); let md = 0; HH.forEach((h, j) => { let bd = Infinity, bk = 0; for (let d = 0; d < Kc; d++) { const v = (h.p.x - C[d].x) ** 2 + (h.p.y - C[d].y) ** 2 - B[d]; if (v < bd) { bd = v; bk = d; } } asg[j] = bk; load[bk] += h.w; md += (h.p.x - C[bk].x) ** 2 + (h.p.y - C[bk].y) ** 2; }); return { load, md: md / HH.length }; };
+    for (let it = 0; it < 400; it++) {
+      const { load, md } = assign();
+      const dev = Math.max(...load.map(l => Math.abs(l - tgt) / tgt));
+      if (it > 150 && dev < 0.04) break;
+      const step = md * (it < 150 ? 0.25 : 0.1);
+      for (let d = 0; d < Kc; d++) B[d] += step * (tgt - load[d]) / tgt;
+      if (it % 8 === 7 && it < 150) { const sx = new Array(Kc).fill(0), sy = new Array(Kc).fill(0), sw = new Array(Kc).fill(0); HH.forEach((h, j) => { const d = asg[j]; sx[d] += h.p.x * h.w; sy[d] += h.p.y * h.w; sw[d] += h.w; }); for (let d = 0; d < Kc; d++) if (sw[d]) { C[d].x = sx[d] / sw[d]; C[d].y = sy[d] / sw[d]; } }
+    }
+    assign();
+    // Straßenstücke je Gebiet; winzige Reststücke (bis 2 Häuser) bleiben bei der Mehrheit der Straße
+    const byPart = new Map(); HH.forEach((h, j) => { (byPart.get(h.k) || byPart.set(h.k, []).get(h.k)).push(j); });
+    for (const [k, js] of byPart) {
+      const grp = new Map(); js.forEach(j => { (grp.get(asg[j]) || grp.set(asg[j], []).get(asg[j])).push(j); });
+      if (grp.size > 1) { const maj = [...grp.entries()].sort((a, b) => b[1].reduce((s, j) => s + HH[j].w, 0) - a[1].reduce((s, j) => s + HH[j].w, 0))[0][0]; for (const [d, g] of grp) if (d !== maj && g.length <= 2 && g.reduce((s, j) => s + HH[j].w, 0) <= 6) { g.forEach(j => asg[j] = maj); } }
+      const grp2 = new Map(); js.forEach(j => { (grp2.get(asg[j]) || grp2.set(asg[j], []).get(asg[j])).push(j); });
+      if (grp2.size === 1) { own[k] = K + [...grp2.keys()][0]; continue; }
+      const pt = parts[k]; pt.gone = true;
+      const hj = js.filter(j => HH[j].i >= 0);
+      const nearest = q => { let b = -1, bd = Infinity; for (const j of hj) { const d = (HH[j].p.x - q.x) ** 2 + (HH[j].p.y - q.y) ** 2; if (d < bd) { bd = d; b = j; } } return b < 0 ? -1 : asg[b]; };
+      const runs = new Map();
+      for (const line of pt.l) {
+        const dense = []; for (let i = 0; i < line.length; i++) { const q = XY(...line[i]); if (i) { const o = dense[dense.length - 1]; const L = Math.hypot(q.x - o.x, q.y - o.y), st = Math.ceil(L / 15); for (let t = 1; t < st; t++) dense.push({ x: o.x + (q.x - o.x) * t / st, y: o.y + (q.y - o.y) * t / st }); } dense.push(q); }
+        let cur = -2, buf = [];
+        const flush = () => { if (cur >= 0 && buf.length >= 2) (runs.get(cur) || runs.set(cur, []).get(cur)).push(buf); buf = []; };
+        for (const q of dense) { const d = nearest(q); if (d !== cur) { const last = buf[buf.length - 1]; flush(); cur = d; if (last) buf.push(last); } buf.push(q); }
+        flush();
+      }
+      const totH = hj.length || 1;
+      for (const [d, g] of grp2) {
+        const hs2 = g.filter(j => HH[j].i >= 0).map(j => HH[j].i), ex = g.filter(j => HH[j].i < 0).reduce((s, j) => s + HH[j].w, 0);
+        const we = g.reduce((s, j) => s + HH[j].w, 0);
+        let s0 = 0, sx = 0, sy = 0, s2 = 0; g.forEach(j => { const h = HH[j]; s0 += h.w; sx += h.p.x * h.w; sy += h.p.y * h.w; s2 += (h.p.x ** 2 + h.p.y ** 2) * h.w; });
+        parts.push({ n: pt.n, a: Math.max(1, Math.round((pt.a - pt.extra) * hs2.length / totH)) + (ex ? pt.extra : 0), we, c: LL({ x: sx / s0, y: sy / s0 }), l: (runs.get(d) || []).map(r => simplify(r).map(LL)), H: hs2, extra: ex ? pt.extra : 0, S: [s0, sx, sy, s2], w: we });
+        own.push(K + d);
+      }
+    }
+    K += Kc;
   }
 
   // gleichnamige Abschnitte im selben Gebiet wieder zusammenfassen
