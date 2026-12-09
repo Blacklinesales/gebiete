@@ -140,7 +140,7 @@ details.card>summary::before{content:'▸ ';color:var(--red)}details.card[open]>
 
 .tp{padding:14px 16px;border-top:1px solid var(--line)}
 .tp:first-of-type{border-top:0}
-.tp.top{background:#fbf7ee}
+.tp.best{background:#fbf7ee}
 .tph{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
 .tph b{font-size:16px}
 .tpa{color:var(--mut);margin:2px 0 6px}
@@ -150,7 +150,7 @@ details.card>summary::before{content:'▸ ';color:var(--red)}details.card[open]>
 .tpf span.q{background:#f1f1f1;color:#666}
 .tpb{display:flex;gap:8px;flex-wrap:wrap}
 .tpb .btn{min-height:40px}
-a.btn{display:inline-flex;align-items:center;text-decoration:none;color:inherit}
+a.btn{display:inline-flex;align-items:center;text-decoration:none;color:#fff}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#151416;color:#fff;padding:10px 18px;border-radius:999px;font-weight:700;z-index:1200}
 </style>
 </head>
@@ -372,14 +372,14 @@ async function treffTab(){
   if(x.typ==='b')f.push(x.sitz===true?'<span>✓ Sitzplätze innen</span>':x.sitz===false?'<span class="no">keine Sitzplätze</span>':'<span class="q">Sitzplätze unbekannt</span>');
   if(x.park)f.push(`<span${x.park.frei===false?' class="no"':''}>${x.park.d<=20?'Parkplatz direkt dort':'Parkplatz '+x.park.d+' m'}${x.park.frei===true?' · kostenlos':x.park.frei===false?' · kostenpflichtig':''}${x.park.plaetze?' · '+x.park.plaetze+' Plätze':''}</span>`);else f.push('<span class="q">Parkplatz unbekannt</span>');
   if(x.aussen)f.push('<span>Außenplätze</span>');
-  if(x.oh)f.push(`<span class="q">${esc(x.oh)}</span>`);return f.join('')};
- const card=(x,i,typ)=>`<div class="tp${i===0&&typ==='b'&&x.sitz&&x.park?' top':''}" data-i="${i}" data-typ="${typ}"><div class="tph"><b>${esc(x.n)}</b>${i===0&&typ==='b'&&x.sitz&&x.park?'<span class="pill">Empfehlung</span>':''}</div><div class="tpa">${esc(line(x))}</div><div class="tpf">${feats(x)}</div>
+  if(x.oh)f.push(`<span class="q">${esc(ohDe(x.oh))}</span>`);return f.join('')};
+ const card=(x,i,typ)=>`<div class="tp${i===0&&typ==='b'&&x.sitz&&x.park?' best':''}" data-i="${i}" data-typ="${typ}"><div class="tph"><b>${esc(x.n)}</b>${i===0&&typ==='b'&&x.sitz&&x.park?'<span class="pill">Empfehlung</span>':''}</div><div class="tpa">${esc(line(x))}</div><div class="tpf">${feats(x)}</div>
   <div class="tpb"><button class="btn sm" data-act="adr">Adresse kopieren</button><button class="btn sm" data-act="link">Maps-Link kopieren</button><button class="btn ok sm" data-act="wa">In WhatsApp teilen</button><a class="btn sm" href="${mapsUrl(x)}" target="_blank" rel="noopener">Bewertungen &amp; Route</a></div></div>`;
  tm.innerHTML=`<div class="card"><div class="pad"><div class="chips">${keys.map(k=>`<button data-town="${k}" class="${k===t?'on':''}">${esc(TOWNS[k].name)}</button>`).join('')}</div></div></div>
  ${!P?`<div class="card pad"><p class="mut">Für ${esc(TOWNS[t].name)} sind noch keine Treffpunkte geladen.</p></div>`:`
- <h2><span>Bäcker in ${esc(TOWNS[t].name)}</span><span class="mut" style="flex:none">Sitzplätze innen + Parkplatz zuerst</span></h2>
+ <h2><span>Bäcker in ${esc(TOWNS[t].name)}</span></h2><p class="mut" style="margin:-4px 4px 8px">Mit Sitzplätzen innen und Parkplatz zuerst.</p>
  <div class="card">${P.b.length?P.b.map((x,i)=>card(x,i,'b')).join(''):'<div class="pad mut">Keine Bäckerei gefunden.</div>'}</div>
- <h2><span>Supermärkte mit Parkplatz</span><span class="mut" style="flex:none">kostenlos zuerst</span></h2>
+ <h2><span>Supermärkte mit Parkplatz</span></h2><p class="mut" style="margin:-4px 4px 8px">Kostenlose Parkplätze zuerst.</p>
  <div class="card">${P.m.length?P.m.map((x,i)=>card(x,i,'m')).join(''):'<div class="pad mut">Kein Supermarkt mit eingetragenem Parkplatz gefunden.</div>'}</div>
  <p class="mut pad">Quelle: OpenStreetMap, Stand ${esc(P.stand||'')}. Sitzplätze und Parkplätze so, wie sie dort eingetragen sind. Bewertungen und Öffnungszeiten am besten über „Bewertungen &amp; Route“ in Google Maps prüfen.</p>`}`;
  tm.querySelector('.chips').onclick=e=>{const b=e.target.closest('button[data-town]');if(b){gebTown=b.dataset.town;treffTab()}};
@@ -389,6 +389,7 @@ async function treffTab(){
   else if(b.dataset.act==='link')copyText(txt,'Name, Adresse und Maps-Link kopiert');
   else if(b.dataset.act==='wa')window.open('https://wa.me/?text='+encodeURIComponent('Treffpunkt: '+txt),'_blank');};
 }
+function ohDe(o){const D={Mo:'Mo',Tu:'Di',We:'Mi',Th:'Do',Fr:'Fr',Sa:'Sa',Su:'So',PH:'Feiertag'};return o.replace(/\b(Mo|Tu|We|Th|Fr|Sa|Su|PH)\b/g,m=>D[m]).replace(/\boff\b/g,'zu').replace(/;\s*/g,' · ')}
 function copyText(t,ok){const done=()=>toast(ok||'Kopiert');
  if(navigator.clipboard&&window.isSecureContext)navigator.clipboard.writeText(t).then(done,()=>fb());else fb();
  function fb(){const a=document.createElement('textarea');a.value=t;a.style.position='fixed';a.style.opacity='0';document.body.appendChild(a);a.select();try{document.execCommand('copy');done()}catch(e){prompt('Zum Kopieren:',t)}a.remove()}}
