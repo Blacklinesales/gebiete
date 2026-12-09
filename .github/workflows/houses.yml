@@ -1,8 +1,6 @@
 name: Gebäude (MFH/EFH) abrufen
 on:
-  push:
-    branches: [main]
-    paths: ['build/houses.mjs', '.github/workflows/houses.yml']
+  workflow_dispatch: {}   # nur von Hand starten; neue Orte laufen über build.yml
 permissions:
   contents: write
 concurrency: build

@@ -452,9 +452,9 @@ async function planTab(){
    if(x&&!a)return `<td><span class="cab">${esc(x.grund)}</span></td>`;
    if(a)return `<td><button class="cell" data-day="${d}" data-p="${p.id}" style="--gc:${colOf(a.gebiet)}"><b>${esc(shortTown(a.town))} ${a.gebiet}</b>${a.part?`<small>Tag ${a.part}/${a.parts}</small>`:''}</button></td>`;
    return `<td><button class="cell empty" data-day="${d}" data-p="${p.id}" aria-label="${esc(p.name)} ${fmtD(d)} einplanen">+</button></td>`}).join('')}</tr>`).join('')}</table></div>
- <div class="pad mut" style="padding-top:8px">Feld antippen zum Ändern. Berater sehen einen Tag erst nach der Freigabe. Höchstens 2 Berater pro Gebiet.</div><div class="pad" style="padding-top:0" id="pm"></div></div>`;
+ <div class="pad mut" style="padding-top:8px">Feld antippen zum Ändern. Berater sehen einen Tag erst nach der Freigabe. Automatisch bekommt jedes Gebiet genau einen Berater für alle Tage; einen zweiten Berater (höchstens 2) setzt du nur von Hand dazu.</div><div class="pad" style="padding-top:0" id="pm"></div></div>`;
  if(open.length)html+=`<div class="card pad"><b>Offene Gebiete: ${open.length}</b> <span class="mut">(${open.reduce((x,o)=>x+o.rest,0)} Berater-Tage)</span><p class="mut" style="margin:6px 0 10px">${open.slice(0,40).map(o=>esc(TOWNS[o.t].name)+' '+o.g+(o.rest<o.need?` (${o.rest} von ${o.need} Tagen)`:'')).join(' · ')}${open.length>40?' …':''}</p>
- <button class="btn ok sm" id="fill">Offene Gebiete einplanen</button> <span class="mut">Verteilt sie ab morgen auf freie Tage der Berater – Ausfallzeiten und freigegebene Tage bleiben unberührt.</span></div>`;
+ <button class="btn ok sm" id="fill">Offene Gebiete einplanen</button> <span class="mut">Verteilt sie ab morgen auf freie Tage der Berater, jedes Gebiet an einen Berater für alle Tage. Angefangene Gebiete bleiben beim bisherigen Berater. Ausfallzeiten und freigegebene Tage bleiben unberührt.</span></div>`;
  html+=`<details class="card"${ab.data.length?" open":""}><summary>Ausfallzeiten (${ab.data.length})</summary><div class="pad"><p class="mut" style="margin:0 0 10px">Krank, Urlaub oder ein Termin: Der Berater fällt nur für diesen Zeitraum aus. Seine Einsätze in dieser Zeit werden entfernt, danach ist er wieder normal eingeplant. Seine Gebiete erscheinen unten als „offen“ und lassen sich auf die anderen verteilen.</p>
  <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><select id="abp" class="ctl" aria-label="Berater">${everyone.map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join('')}</select>
  <label class="mut">von <input type="date" id="abv" class="ctl" value="${addDays(TODAY,1)}" required></label><label class="mut">bis <input type="date" id="abb" class="ctl" value="${addDays(TODAY,1)}" required></label>
@@ -496,7 +496,7 @@ async function planTab(){
    const wd=[];let d=start;const grow=n=>{while(wd.length<n){if(isWork(d)&&!rel.has(d))wd.push(d);d=addDays(d,1)}};grow(30);
    const busy=new Set(as.data.map(a=>a.day+'|'+a.berater));const rows=[];const hold={};for(const k in holders)hold[k]=new Set(holders[k]);
    for(const o of open){
-    const h=hold[o.k]||new Set();const elig=h.size>=2?plan.filter(p=>h.has(p.id)):[...plan.filter(p=>h.has(p.id)),...plan.filter(p=>!h.has(p.id))];
+    const h=hold[o.k]||new Set();const elig=h.size?plan.filter(p=>h.has(p.id)):plan;/* automatisch nie einen zweiten Berater ins Gebiet – das macht der Teamleiter von Hand */
     if(!elig.length)continue;let best=null;
     for(let i=0;!best&&i<400;i++){grow(i+o.rest);for(const p of elig){let ok=true;for(let j=0;j<o.rest;j++)if(busy.has(wd[i+j]+'|'+p.id)||absOf(p.id,wd[i+j])){ok=false;break}if(ok){best={i,p};break}}}
     if(!best)continue;

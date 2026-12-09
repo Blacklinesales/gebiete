@@ -40,7 +40,12 @@ function pairsWithin(pts, r, cb) {
 function run(dir) {
   const ST = JSON.parse(fs.readFileSync(`${process.env.IN || "."}/${dir}/data.json`, 'utf8'));
   const H = JSON.parse(fs.readFileSync(`${process.env.IN || "."}/${dir}/houses.json`, 'utf8'));
-  if (ST.some(u => u.we === undefined)) { const hw = ST.map(() => 0), hc = ST.map(() => 0); H.forEach(h => { hw[h[4]] += h[6]; hc[h[4]]++; }); ST.forEach((u, i) => u.we = hw[i] + Math.max(0, u.a - hc[i])); }
+  if (ST.some(u => u.we === undefined)) {
+    // Rohdaten: mehr Gebäude als Adressen an einer Straße -> überzählige Gebäude unbekannten Typs (Scheunen, Garagen) entfernen
+    const cnt = ST.map(() => 0); H.forEach(h => cnt[h[4]]++);
+    const over = ST.map((u, i) => Math.max(0, cnt[i] - u.a)); let weg = 0;
+    for (let i = H.length - 1; i >= 0; i--) { const h = H[i]; if (h[2] === 2 && over[h[4]] > 0) { over[h[4]]--; H.splice(i, 1); weg++; } }
+    if (weg) console.log(`${dir}: ${weg} Nebengebäude ohne eigene Adresse entfernt`); const hw = ST.map(() => 0), hc = ST.map(() => 0); H.forEach(h => { hw[h[4]] += h[6]; hc[h[4]]++; }); ST.forEach((u, i) => u.we = hw[i] + Math.max(0, u.a - hc[i])); }
   const lat0 = ST.reduce((s, u) => s + u.c[0], 0) / ST.length;
   const kx = Math.cos(lat0 * Math.PI / 180) * 111320, ky = 110540;
   const XY = (la, lo) => ({ x: lo * kx, y: -la * ky });
@@ -247,12 +252,12 @@ function run(dir) {
       const lpts = []; items.forEach((it, j) => it.pts.forEach(q => lpts.push({ x: q.x, y: q.y, j })));
       pairsWithin(lpts, 8, (a, b) => { const ja = lpts[a].j, jb = lpts[b].j; if (ja === jb) return; nbr[ja].set(jb, (nbr[ja].get(jb) || 0) + 2); nbr[jb].set(ja, (nbr[jb].get(ja) || 0) + 2); });
       const load = new Array(Kc).fill(0); items.forEach((it, j) => load[asg[j]] += it.w);
-      const lo2 = tgt * 0.85, hi2 = tgt * 1.15;
+      const lo2 = tgt * (1 - (+process.env.ST || 0.15)), hi2 = tgt * (1 + (+process.env.ST || 0.15));
       for (let pass = 0; pass < 30; pass++) {
         let moved = 0;
         items.forEach((it, j) => {
           const a = asg[j], c = new Map(); for (const [jb, w] of nbr[j]) c.set(asg[jb], (c.get(asg[jb]) || 0) + w);
-          const own0 = c.get(a) || 0; let bd = -1, bw = own0 * 1.3;
+          const own0 = c.get(a) || 0; let bd = -1, bw = own0 * (+process.env.SM || 1.3);
           for (const [d, w] of c) if (d !== a && w > bw) { bw = w; bd = d; }
           if (bd < 0) return;
           const okBal = it.w === 0 || ((load[a] - it.w >= lo2 || load[a] - it.w >= load[bd] + it.w) && (load[bd] + it.w <= hi2 || load[bd] + it.w <= load[a] - it.w));
