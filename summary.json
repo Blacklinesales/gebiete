@@ -274,5 +274,28 @@
    634,
    555
   ]
+ },
+ "badschoenborn": {
+  "name": "Bad Schönborn",
+  "plz": "76669",
+  "adressen": 3646,
+  "gebiete": 9,
+  "je_gebiet": [
+   398,
+   387,
+   430,
+   409,
+   368,
+   422,
+   413,
+   436,
+   383
+  ],
+  "strassen": 188,
+  "ortsteile": [
+   "Bad Mingolsheim",
+   "Bad Langenbrücken"
+  ],
+  "stand": "2026-12-09"
  }
 }
