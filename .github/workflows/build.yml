@@ -16,6 +16,11 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: '20' }
       - run: node build/build.mjs
+      - name: Gebäude für neue Orte
+        run: |
+          NEU=$(node -e "const fs=require('fs');console.log(JSON.parse(fs.readFileSync('towns.json','utf8')).map(t=>t.slug).filter(s=>fs.existsSync(s+'/data.json')&&!fs.existsSync(s+'/houses.json')).join(','))")
+          echo "neue Orte: $NEU"
+          if [ -n "$NEU" ]; then ONLY=$NEU node build/houses.mjs; fi
       - name: Ergebnis speichern
         run: |
           git config user.name "github-actions[bot]"
