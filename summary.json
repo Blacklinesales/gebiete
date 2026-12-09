@@ -298,5 +298,236 @@
    "Bad Langenbrücken"
   ],
   "stand": "2026-12-09"
+ },
+ "villingenschwenningen": {
+  "name": "Villingen-Schwenningen",
+  "plz": "78048,78050,78052,78054,78056",
+  "adressen": 18963,
+  "gebiete": 49,
+  "je_gebiet": [
+   395,
+   199,
+   425,
+   422,
+   418,
+   409,
+   424,
+   372,
+   395,
+   389,
+   422,
+   397,
+   414,
+   424,
+   406,
+   416,
+   425,
+   425,
+   419,
+   425,
+   422,
+   425,
+   423,
+   423,
+   423,
+   425,
+   230,
+   422,
+   425,
+   425,
+   425,
+   425,
+   423,
+   368,
+   424,
+   425,
+   425,
+   342,
+   418,
+   328,
+   423,
+   425,
+   374,
+   312,
+   420,
+   66,
+   425,
+   253,
+   198
+  ],
+  "strassen": 1087,
+  "ortsteile": [
+   "Villingen",
+   "Tannheim",
+   "Schwenningen",
+   "Weigheim",
+   "Marbach",
+   "Pfaffenweiler",
+   "Weilersbach",
+   "Schilterhäusle",
+   "Obereschach",
+   "Rietheim",
+   "Mühlhausen",
+   "Herzogenweiler",
+   "Nordstetten"
+  ],
+  "stand": "2026-12-09"
+ },
+ "singen": {
+  "name": "Singen",
+  "plz": "78224",
+  "adressen": 8899,
+  "gebiete": 23,
+  "je_gebiet": [
+   310,
+   425,
+   319,
+   425,
+   393,
+   360,
+   260,
+   425,
+   425,
+   416,
+   424,
+   420,
+   375,
+   400,
+   420,
+   267,
+   422,
+   425,
+   410,
+   395,
+   418,
+   342,
+   423
+  ],
+  "strassen": 531,
+  "ortsteile": [
+   "Überlingen am Ried",
+   "Bohlingen",
+   "Bruderhof",
+   "Schlatt",
+   "Friedingen",
+   "Beuren",
+   "Südstadt",
+   "Hausen an der Aach",
+   "Beuren an der Aach",
+   "Schlatt unter Krähen",
+   "Nordstadt",
+   "Schlatt u. K.",
+   "Beuren a. d. Aach"
+  ],
+  "stand": "2026-12-09"
+ },
+ "spaichingen": {
+  "name": "Spaichingen",
+  "plz": "78549",
+  "adressen": 3509,
+  "gebiete": 9,
+  "je_gebiet": [
+   423,
+   425,
+   362,
+   428,
+   428,
+   364,
+   364,
+   359,
+   356
+  ],
+  "strassen": 204,
+  "ortsteile": [],
+  "stand": "2026-12-09"
+ },
+ "fridingen": {
+  "name": "Fridingen an der Donau",
+  "plz": "78567",
+  "adressen": 1164,
+  "gebiete": 3,
+  "je_gebiet": [
+   350,
+   415,
+   399
+  ],
+  "strassen": 81,
+  "ortsteile": [],
+  "stand": "2026-12-09"
+ },
+ "rietheimweilheim": {
+  "name": "Rietheim-Weilheim",
+  "plz": "78604",
+  "adressen": 925,
+  "gebiete": 2,
+  "je_gebiet": [
+   508,
+   417
+  ],
+  "strassen": 72,
+  "ortsteile": [
+   "Weilheim",
+   "Rietheim"
+  ],
+  "stand": "2026-12-09"
+ },
+ "frittlingen": {
+  "name": "Frittlingen",
+  "plz": "78665",
+  "adressen": 708,
+  "gebiete": 2,
+  "je_gebiet": [
+   371,
+   337
+  ],
+  "strassen": 53,
+  "ortsteile": [],
+  "stand": "2026-12-09"
+ },
+ "wehingen": {
+  "name": "Wehingen",
+  "plz": "78564",
+  "adressen": 1312,
+  "gebiete": 3,
+  "je_gebiet": [
+   454,
+   464,
+   394
+  ],
+  "strassen": 92,
+  "ortsteile": [
+   "Harras"
+  ],
+  "stand": "2026-12-09"
+ },
+ "gosheim": {
+  "name": "Gosheim",
+  "plz": "78559",
+  "adressen": 1203,
+  "gebiete": 3,
+  "je_gebiet": [
+   403,
+   439,
+   361
+  ],
+  "strassen": 82,
+  "ortsteile": [],
+  "stand": "2026-12-09"
+ },
+ "wellendingen": {
+  "name": "Wellendingen",
+  "plz": "78669",
+  "adressen": 1140,
+  "gebiete": 3,
+  "je_gebiet": [
+   361,
+   418,
+   361
+  ],
+  "strassen": 89,
+  "ortsteile": [
+   "Wilflingen"
+  ],
+  "stand": "2026-12-09"
  }
 }

@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Gebietskarte Fridingen an der Donau</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<style>
+:root{--ink:#16191d;--mut:#5d646c;--paper:#fff;--line:#e2ded5;--c:#2f5bd8}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:#eee}
+#map{position:fixed;inset:0}
+.bar{position:fixed;left:10px;right:10px;top:calc(10px + env(safe-area-inset-top));z-index:500;display:flex;gap:8px;align-items:center}
+.chip{flex:1;min-width:0;background:var(--paper);border-radius:14px;padding:9px 12px;box-shadow:0 2px 10px rgba(0,0,0,.18);display:flex;align-items:center;gap:10px}
+.dot{width:30px;height:30px;flex:none;border-radius:50%;background:var(--c);color:#fff;font-weight:700;display:grid;place-items:center}
+.chip b{display:block;font-size:17px}
+.chip span{color:var(--mut);font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+.btn{border:0;background:var(--paper);border-radius:14px;min-height:48px;padding:0 14px;font:600 15px system-ui,sans-serif;color:var(--ink);box-shadow:0 2px 10px rgba(0,0,0,.18);cursor:pointer}
+.btn.dark{background:var(--ink);color:#fff}
+.panel{position:fixed;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:500;display:flex;flex-direction:column;gap:8px}
+.status{background:var(--paper);border-radius:14px;padding:12px 14px;box-shadow:0 2px 10px rgba(0,0,0,.18);font-size:16px;border-left:8px solid #999}
+.status.in{border-left-color:#1f9d55}.status.out{border-left-color:#e0312b}
+.status small{display:block;color:var(--mut);font-size:13px;margin-top:2px}
+.row{display:flex;gap:8px}.row .btn{flex:1}
+.sheet{position:fixed;inset:auto 0 0 0;max-height:70%;z-index:600;background:var(--paper);border-radius:18px 18px 0 0;box-shadow:0 -4px 20px rgba(0,0,0,.25);display:none;flex-direction:column;padding-bottom:env(safe-area-inset-bottom)}
+.sheet.on{display:flex}
+.sheet header{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border-bottom:1px solid var(--line);font-weight:700}
+.sheet ul{list-style:none;margin:0;padding:0;overflow:auto}
+.sheet li{display:flex;align-items:center;gap:8px;padding:6px 10px 6px 16px;border-bottom:1px solid var(--line)}
+.sheet li button.s{flex:1;text-align:left;border:0;background:none;font:16px system-ui,sans-serif;min-height:44px;color:var(--ink);cursor:pointer}
+.sheet li small{color:var(--mut);font-size:13px;white-space:nowrap}
+.sheet li a{font-size:14px;font-weight:600;color:var(--c);text-decoration:none;padding:10px 6px;white-space:nowrap}
+.sheet li .ck{width:24px;height:24px;flex:none;accent-color:#1f9d55}
+.sheet li.dn button.s{text-decoration:line-through;color:var(--mut)}
+.pg{height:5px;border-radius:3px;background:#e8e5de;margin-top:5px;overflow:hidden}.pg>div{height:100%;background:#1f9d55;border-radius:3px}
+.mfh{width:16px;height:16px;background:#151416;border:2px solid #fff;border-radius:3px;box-shadow:0 1px 3px rgba(0,0,0,.45);color:#fff;font:800 9px/12px system-ui,sans-serif;text-align:center}
+.pbtn{margin-top:8px;border:0;border-radius:8px;background:#1f9d55;color:#fff;font:600 14px system-ui,sans-serif;padding:8px 12px;cursor:pointer}
+.over{position:fixed;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:500;background:var(--paper);border-radius:16px;padding:14px;box-shadow:0 2px 12px rgba(0,0,0,.2);max-height:42vh;overflow:auto}
+.over h1{font-size:20px;margin:0 0 10px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:6px}
+.grid a{display:flex;align-items:center;gap:6px;padding:6px 8px;font-size:14px;border-radius:12px;border:2px solid;text-decoration:none;color:var(--ink);font-weight:600}
+.grid a i{width:26px;height:26px;border-radius:50%;color:#fff;display:grid;place-items:center;font-style:normal;font-size:14px;flex:none}
+.me{width:20px;height:20px;border-radius:50%;background:#1a73e8;border:3px solid #fff;box-shadow:0 0 0 2px rgba(26,115,232,.35),0 1px 4px rgba(0,0,0,.4)}
+.leaflet-control-attribution{font-size:10px}
+</style>
+</head>
+<body>
+<div id="map"></div>
+<div id="ui"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+{
+const ST=[{"n":"Alemannenweg","a":1,"c":[48.01856,8.92224],"l":[[[48.01893,8.92235],[48.01836,8.92251]]],"t":3},{"n":"Am Kreuzfelsen","a":4,"c":[48.01926,8.91851],"l":[[[48.01893,8.91855],[48.01956,8.9182]]],"t":2},{"n":"Am Laibfelsen","a":17,"c":[48.01821,8.91676],"l":[[[48.01879,8.91787],[48.01852,8.91785],[48.01835,8.91775],[48.01831,8.91704],[48.01793,8.91678],[48.01794,8.91616],[48.018,8.9161],[48.01828,8.91615],[48.01874,8.91638]]],"t":2},{"n":"Am oberen Tor","a":4,"c":[48.02069,8.93383],"l":[[[48.02093,8.93349],[48.0204,8.93333]],[[48.02054,8.93382],[48.02061,8.93385],[48.02064,8.93393],[48.02063,8.93418]]],"t":1},{"n":"Am Risibrunnen","a":18,"c":[48.02333,8.91474],"l":[[[48.02401,8.91683],[48.02392,8.91672],[48.02309,8.9143],[48.02276,8.91351],[48.02248,8.91235],[48.02237,8.91206]]],"t":2},{"n":"Am Stiegelefels","a":2,"c":[48.01928,8.91799],"l":[[[48.01945,8.91826],[48.01936,8.91779]]],"t":2},{"n":"Am Talblick","a":3,"c":[48.02479,8.91806],"l":[[[48.02518,8.91878],[48.02506,8.91871],[48.02498,8.91819]],[[48.02471,8.91682],[48.02475,8.91728]],[[48.02481,8.91795],[48.02483,8.91843],[48.02497,8.9189]]],"t":2},{"n":"Am Täle","a":16,"c":[48.02308,8.91648],"l":[[[48.02348,8.91806],[48.02317,8.91756],[48.02311,8.91728],[48.02313,8.91671],[48.02285,8.91595],[48.02282,8.91563],[48.02287,8.91522]]],"t":2},{"n":"Am unteren Tor","a":5,"c":[48.02009,8.93117],"l":[[[48.02029,8.93131],[48.01998,8.93114]]],"t":3},{"n":"Am Vogelsang","a":6,"c":[48.01904,8.93467],"l":[[[48.01974,8.93507],[48.01934,8.93483],[48.01874,8.93424]]],"t":1},{"n":"Am Wendelstein","a":18,"c":[48.02236,8.92619],"l":[[[48.02216,8.92695],[48.02234,8.92531],[48.0223,8.92506]]],"t":3},{"n":"An der Bära","a":3,"c":[48.03077,8.93541],"l":[[[48.03088,8.93715],[48.031,8.93702]],[[48.031,8.93702],[48.03134,8.93668]],[[48.03083,8.93729],[48.03088,8.93715]]],"t":1},{"n":"Annastraße","a":11,"c":[48.01902,8.92336],"l":[[[48.01963,8.92573],[48.01891,8.92423],[48.01897,8.92303],[48.01893,8.92199],[48.01903,8.92174],[48.01946,8.92131]]],"t":3},{"n":"Auf dem Wachtfelsen","a":6,"c":[48.02595,8.92314],"l":[[[48.0263,8.92223],[48.02612,8.92287],[48.02583,8.92339],[48.0258,8.92355]]],"t":2},{"n":"Bahnhofstraße","a":77,"c":[48.02498,8.93434],"l":[[[48.02949,8.93464],[48.02979,8.93504],[48.0314,8.93606]],[[48.02339,8.93384],[48.0244,8.93421],[48.02652,8.93539]],[[48.03161,8.93592],[48.03161,8.93592]],[[48.02093,8.93349],[48.02147,8.93355],[48.02162,8.93341]],[[48.02162,8.93341],[48.02191,8.93362],[48.02339,8.93384]],[[48.0307,8.93559],[48.03073,8.93551],[48.0308,8.9355],[48.03098,8.93558],[48.03107,8.93548],[48.03132,8.93373],[48.03129,8.93364]],[[48.0314,8.93606],[48.03156,8.93599]],[[48.0314,8.93606],[48.03149,8.93627],[48.03145,8.93681],[48.03157,8.93817]],[[48.03156,8.93599],[48.03161,8.93592]]],"t":1},{"n":"Bangeltstraße","a":24,"c":[48.0287,8.93657],"l":[[[48.02775,8.93547],[48.0278,8.93565],[48.02789,8.93567],[48.02822,8.93592],[48.02935,8.9373]]],"t":1},{"n":"Bergstraße","a":37,"c":[48.02809,8.93677],"l":[[[48.02662,8.93605],[48.02745,8.93623],[48.02768,8.93634],[48.02801,8.93658],[48.02867,8.93731],[48.02878,8.93735]],[[48.02649,8.93595],[48.02662,8.93605]],[[48.0264,8.93586],[48.02649,8.93595]]],"t":1},{"n":"Bronnen","a":1,"c":[48.03031,8.96349],"l":[],"t":1},{"n":"Burgstallweg","a":14,"c":[48.02638,8.91657],"l":[[[48.02674,8.91858],[48.02605,8.91571]],[[48.02668,8.91716],[48.02643,8.91729]],[[48.0264,8.9163],[48.02622,8.9164]]],"t":2},{"n":"Donaustraße","a":29,"c":[48.02096,8.9314],"l":[[[48.02043,8.92982],[48.02041,8.92995]],[[48.02048,8.92963],[48.02043,8.92982]],[[48.02043,8.93081],[48.0205,8.93095],[48.02103,8.93147],[48.02162,8.93341]],[[48.02041,8.92995],[48.02038,8.93013]],[[48.02038,8.93013],[48.02043,8.93081]]],"t":1},{"n":"Dr.Werner-Esser-Straße","a":2,"c":[48.02967,8.93685],"l":[[[48.02918,8.93648],[48.02961,8.93698],[48.02994,8.93753]]],"t":1},{"n":"Eckstraße","a":20,"c":[48.01855,8.93084],"l":[[[48.01977,8.93156],[48.01946,8.93143],[48.01933,8.9313],[48.01853,8.93097]],[[48.01856,8.93081],[48.01803,8.93054],[48.01814,8.92995]]],"t":3},{"n":"Franz-Josef-Zoll-Straße","a":8,"c":[48.01971,8.92486],"l":[[[48.01946,8.92428],[48.01978,8.92488],[48.01982,8.92543],[48.01995,8.92573]]],"t":3},{"n":"Friedenstraße","a":6,"c":[48.01872,8.93027],"l":[[[48.01901,8.929],[48.01832,8.93172]]],"t":3},{"n":"Gartenstraße","a":33,"c":[48.0182,8.93002],"l":[[[48.0162,8.92899],[48.0165,8.92905],[48.01679,8.92887]],[[48.02033,8.931],[48.01728,8.92953],[48.01722,8.92947],[48.01735,8.92888]],[[48.01722,8.92947],[48.01659,8.92917],[48.0165,8.92905]]],"t":3},{"n":"Gatterweg","a":35,"c":[48.02159,8.92385],"l":[[[48.02148,8.92053],[48.02176,8.922],[48.02176,8.92281],[48.02162,8.92424]],[[48.02093,8.92752],[48.02142,8.92704]],[[48.02152,8.92421],[48.02163,8.92499],[48.02162,8.9258]],[[48.02142,8.92704],[48.02152,8.92683],[48.02162,8.9258]]],"t":3},{"n":"Gerberstraße","a":42,"c":[48.02152,8.92093],"l":[[[48.01952,8.92018],[48.02027,8.91968],[48.02101,8.91931],[48.02109,8.91933],[48.02174,8.92015],[48.02194,8.92048],[48.02212,8.92109],[48.02226,8.92205],[48.02224,8.92282],[48.02204,8.92416]],[[48.02278,8.9213],[48.02212,8.92109]]],"t":2},{"n":"Goethestraße","a":13,"c":[48.0274,8.93772],"l":[[[48.02663,8.93624],[48.02687,8.93666],[48.02703,8.9373]],[[48.02703,8.9373],[48.02798,8.93832]]],"t":1},{"n":"Hintere Gasse","a":11,"c":[48.01985,8.93213],"l":[[[48.01979,8.93309],[48.01985,8.93242],[48.02001,8.93169],[48.0203,8.93137]],[[48.0199,8.9331],[48.01979,8.93309]]],"t":3},{"n":"Hofäckerweg","a":7,"c":[48.02225,8.92433],"l":[[[48.02152,8.92421],[48.02204,8.92416],[48.02224,8.9242],[48.0224,8.92433],[48.0226,8.92471]]],"t":3},{"n":"Hohenbergweg","a":48,"c":[48.02145,8.91994],"l":[[[48.01897,8.91952],[48.01936,8.91924],[48.02102,8.91838],[48.02122,8.91842],[48.02164,8.91887],[48.02269,8.92017],[48.02283,8.9206],[48.02274,8.92298],[48.02264,8.92362]]],"t":2},{"n":"Höwenstraße","a":5,"c":[48.0192,8.92991],"l":[[[48.01909,8.93041],[48.01938,8.9293]]],"t":3},{"n":"Ifflingerweg","a":46,"c":[48.0248,8.91966],"l":[[[48.02313,8.92408],[48.02331,8.92344],[48.02337,8.92157],[48.02349,8.92109],[48.02367,8.92074]],[[48.02394,8.92034],[48.02419,8.91995],[48.02424,8.91974],[48.02419,8.91942],[48.02407,8.91924]],[[48.02444,8.91722],[48.02427,8.91725]],[[48.02412,8.91758],[48.02372,8.91829],[48.02357,8.91829],[48.02348,8.91818],[48.02352,8.91789],[48.02401,8.91683]],[[48.02401,8.91683],[48.02429,8.91646],[48.02463,8.91617],[48.0249,8.91604],[48.0251,8.9161],[48.02518,8.91631],[48.02521,8.91663],[48.02524,8.91769]],[[48.02519,8.91816],[48.02519,8.91849],[48.02526,8.91869],[48.02564,8.91889],[48.02581,8.91909],[48.02614,8.9201],[48.02636,8.9204],[48.02722,8.92091]]],"t":2},{"n":"Im Riedental","a":1,"c":[48.01878,8.93851],"l":[[[48.01872,8.93788],[48.01857,8.93911]]],"t":1},{"n":"Kallenbergstraße","a":21,"c":[48.02519,8.91587],"l":[[[48.02378,8.91489],[48.02443,8.91496],[48.02519,8.91515],[48.0254,8.91528],[48.02562,8.9156],[48.02567,8.91576],[48.02575,8.91698],[48.02587,8.91726],[48.0261,8.91742],[48.02638,8.91755],[48.02649,8.91754]]],"t":2},{"n":"Kirchberg","a":7,"c":[48.01933,8.93559],"l":[[[48.01915,8.93616],[48.0196,8.93518],[48.01974,8.93507]],[[48.01895,8.93669],[48.01915,8.93616]]],"t":1},{"n":"Kirchplatz","a":5,"c":[48.02019,8.93341],"l":[[[48.0204,8.93333],[48.02004,8.93328],[48.01997,8.9331]],[[48.01997,8.9331],[48.0199,8.9331]]],"t":1},{"n":"Kirchstraße","a":4,"c":[48.01927,8.93247],"l":[[[48.01951,8.93308],[48.01994,8.93081]],[[48.01945,8.93362],[48.01951,8.93308]]],"t":3},{"n":"Kirchwiesen","a":32,"c":[48.01813,8.93144],"l":[[[48.01946,8.93143],[48.01934,8.93194],[48.01929,8.932],[48.01832,8.93172],[48.01807,8.93156],[48.01772,8.93119],[48.01751,8.93078],[48.01772,8.92975]],[[48.01738,8.93081],[48.01709,8.93037],[48.01702,8.93035],[48.01683,8.93061]],[[48.01751,8.93078],[48.01738,8.93081],[48.01717,8.9311]]],"t":3},{"n":"Kreuzhalde","a":10,"c":[48.02651,8.93698],"l":[[[48.02686,8.93767],[48.02647,8.9373],[48.02626,8.93658]],[[48.02703,8.9373],[48.02686,8.93767]]],"t":1},{"n":"Kurze Straße","a":3,"c":[48.02123,8.93113],"l":[[[48.02103,8.93147],[48.02128,8.93091]]],"t":3},{"n":"Leinlachenweg","a":9,"c":[48.02079,8.92186],"l":[[[48.02072,8.92308],[48.02085,8.92255],[48.02084,8.92213],[48.02058,8.92103]]],"t":2},{"n":"Leonhard-Weg","a":10,"c":[48.02688,8.92263],"l":[[[48.02668,8.92193],[48.02693,8.92287],[48.02701,8.92298]]],"t":2},{"n":"Litschenberg","a":11,"c":[48.02029,8.93409],"l":[[[48.02005,8.93381],[48.02014,8.93393],[48.02047,8.93413],[48.02071,8.93419]]],"t":1},{"n":"Marienweg","a":26,"c":[48.02279,8.9252],"l":[[[48.02217,8.92342],[48.02264,8.92362],[48.02278,8.9239],[48.0229,8.92436],[48.02293,8.92452],[48.02286,8.92547],[48.02265,8.92659]],[[48.02265,8.92659],[48.02261,8.92678]]],"t":3},{"n":"Martin-Kempter-Straße","a":3,"c":[48.01919,8.92297],"l":[[[48.01952,8.92253],[48.01928,8.92286],[48.01897,8.92303]]],"t":3},{"n":"Michael-Dießle-Straße","a":24,"c":[48.01991,8.92393],"l":[[[48.01977,8.92597],[48.02013,8.9255],[48.02024,8.92527],[48.02023,8.92463],[48.02003,8.92384],[48.01914,8.92163]]],"t":3},{"n":"Mittlere Gasse","a":17,"c":[48.0204,8.93244],"l":[[[48.02043,8.93081],[48.02033,8.931]],[[48.02033,8.931],[48.02029,8.93131],[48.02035,8.93173],[48.0204,8.93333]],[[48.0204,8.93333],[48.02032,8.93404]]],"t":1},{"n":"Mühlhalde","a":8,"c":[48.02793,8.93854],"l":[[[48.02843,8.93777],[48.02838,8.93804],[48.02826,8.93817],[48.02807,8.93833],[48.02798,8.93832],[48.02762,8.93863],[48.02738,8.93821]]],"t":1},{"n":"Mühlheimer Weg","a":4,"c":[48.02059,8.9208],"l":[[[48.02172,8.9204],[48.02043,8.92111],[48.02005,8.92146]]],"t":2},{"n":"Mühlstraße","a":3,"c":[48.02886,8.93576],"l":[[[48.02904,8.93583],[48.02889,8.93565],[48.02885,8.93535],[48.02893,8.93519],[48.02886,8.93504]]],"t":1},{"n":"Ob dem Rain","a":4,"c":[48.02183,8.92626],"l":[[[48.02194,8.92545],[48.02198,8.92582],[48.02188,8.92683],[48.0219,8.92704]]],"t":3},{"n":"Ob der Stadt","a":11,"c":[48.02055,8.93441],"l":[[[48.01992,8.93434],[48.02064,8.93455],[48.02075,8.93453],[48.02083,8.93446],[48.02087,8.93433],[48.02093,8.93349]]],"t":1},{"n":"Oberer Damm","a":16,"c":[48.02164,8.93174],"l":[[[48.02325,8.93329],[48.02243,8.93263],[48.02192,8.93201],[48.02122,8.93077],[48.02091,8.93035],[48.0207,8.93011],[48.02041,8.92995]]],"t":1},{"n":"Öschweg","a":31,"c":[48.0205,8.92325],"l":[[[48.021,8.92597],[48.02103,8.92517],[48.02096,8.9241],[48.02072,8.92308],[48.01917,8.91937]]],"t":3},{"n":"Panoramastraße","a":22,"c":[48.02081,8.93499],"l":[[[48.01974,8.93507],[48.02041,8.93515],[48.02077,8.93512],[48.02106,8.93493],[48.02175,8.93464]]],"t":1},{"n":"Pfannenstielweg","a":6,"c":[48.0267,8.91958],"l":[[[48.02738,8.92003],[48.02671,8.91961],[48.02638,8.91933]]],"t":2},{"n":"Plionuncweg","a":5,"c":[48.01931,8.92367],"l":[[[48.01978,8.92314],[48.01936,8.9236],[48.01895,8.92376]]],"t":3},{"n":"Rotlandstraße","a":10,"c":[48.0206,8.91753],"l":[[[48.02089,8.91844],[48.02041,8.91724],[48.02025,8.91696],[48.02015,8.91691]]],"t":2},{"n":"Sankt-Barbara-Weg","a":34,"c":[48.02554,8.9213],"l":[[[48.02661,8.92139],[48.02658,8.92148],[48.02668,8.92193]],[[48.02639,8.92209],[48.02618,8.92163],[48.02569,8.92112],[48.02546,8.92075],[48.02518,8.92092],[48.02485,8.92093],[48.02474,8.92104],[48.02465,8.92124],[48.02466,8.92145],[48.0248,8.92208]],[[48.02515,8.92155],[48.02492,8.92092]],[[48.02722,8.92091],[48.0269,8.92169],[48.0268,8.92184],[48.02639,8.92209]]],"t":2},{"n":"Schillerstraße","a":22,"c":[48.02773,8.93723],"l":[[[48.02687,8.93666],[48.02731,8.93688],[48.02834,8.93773],[48.02877,8.93784]]],"t":1},{"n":"Schloss Bronnen","a":1,"c":[48.02997,8.96324],"l":[],"t":1},{"n":"Schloß-Bronnen-Straße","a":11,"c":[48.0261,8.91829],"l":[[[48.02526,8.91753],[48.02532,8.91774],[48.02551,8.91796],[48.02674,8.91858],[48.02685,8.91882],[48.02727,8.91908]]],"t":2},{"n":"Schloßgasse","a":20,"c":[48.02071,8.93231],"l":[[[48.02118,8.93197],[48.02079,8.93191],[48.02032,8.9315]],[[48.02079,8.93191],[48.02063,8.93342]]],"t":1},{"n":"Schulstraße","a":6,"c":[48.0196,8.93002],"l":[[[48.01948,8.9306],[48.01976,8.92961]]],"t":3},{"n":"Spitalstraße","a":6,"c":[48.01913,8.92586],"l":[[[48.02051,8.92657],[48.0203,8.92665]],[[48.0203,8.92665],[48.01987,8.92674],[48.01933,8.92648],[48.01822,8.92539]],[[48.01761,8.92473],[48.01738,8.92449]],[[48.0203,8.92665],[48.0205,8.92669]]],"t":3},{"n":"Spitalweg","a":2,"c":[48.0202,8.92769],"l":[[[48.02006,8.927],[48.02041,8.92737],[48.0205,8.92736]]],"t":3},{"n":"St.-Georgs-Weg","a":12,"c":[48.02733,8.92231],"l":[[[48.02701,8.92146],[48.0271,8.92158],[48.02727,8.92212],[48.02741,8.92285]]],"t":2},{"n":"Straße Maria-Hilf","a":14,"c":[48.02726,8.9193],"l":[[[48.02727,8.91908],[48.02735,8.9189],[48.02693,8.91712]],[[48.02722,8.92091],[48.02733,8.92045],[48.02739,8.91974],[48.02736,8.91937],[48.02727,8.91908]]],"t":2},{"n":"Tuttlinger Straße","a":11,"c":[48.02053,8.92794],"l":[[[48.02054,8.9262],[48.0205,8.92736],[48.02061,8.92787]],[[48.02061,8.92787],[48.02071,8.92829],[48.02064,8.92894]]],"t":3},{"n":"Unterer Damm","a":17,"c":[48.01777,8.92834],"l":[[[48.02038,8.93013],[48.01827,8.92842],[48.01805,8.92833],[48.01799,8.92818],[48.01574,8.92649],[48.01508,8.92563]],[[48.01721,8.92875],[48.01727,8.92863],[48.01776,8.92844],[48.01801,8.92841],[48.01805,8.92833]]],"t":3},{"n":"Unterm Risifelsen","a":14,"c":[48.01881,8.91764],"l":[[[48.01917,8.91937],[48.01893,8.91855],[48.01879,8.91787],[48.01874,8.91638]]],"t":2},{"n":"Waldstraße","a":14,"c":[48.02369,8.91379],"l":[[[48.02378,8.91489],[48.024,8.91472],[48.02433,8.91411]],[[48.024,8.91472],[48.02324,8.91337]]],"t":2},{"n":"Weberstraße","a":25,"c":[48.02107,8.92177],"l":[[[48.0212,8.92411],[48.02132,8.9225],[48.02132,8.92212],[48.02122,8.92141],[48.0208,8.92024],[48.02076,8.92022],[48.02039,8.92043],[48.02036,8.92051]]],"t":2},{"n":"Welschenbergweg","a":7,"c":[48.02297,8.92412],"l":[[[48.02194,8.92545],[48.0227,8.92459]],[[48.02305,8.92417],[48.02313,8.92408]],[[48.02224,8.92511],[48.02163,8.92499]],[[48.02313,8.92408],[48.02346,8.9237],[48.02387,8.92343]]],"t":2},{"n":"Wendelinus-Weg","a":8,"c":[48.02637,8.92325],"l":[[[48.02618,8.9226],[48.02631,8.92266],[48.02652,8.92318]]],"t":2},{"n":"Wezelstraße","a":4,"c":[48.01949,8.92416],"l":[[[48.01908,8.9246],[48.02009,8.92381]]],"t":3},{"n":"Württemberger Straße","a":27,"c":[48.01788,8.92061],"l":[[[48.01884,8.92421],[48.0184,8.92387],[48.01839,8.92295],[48.01829,8.9219],[48.01822,8.9215],[48.01786,8.92031]],[[48.01611,8.91765],[48.01674,8.9172],[48.01681,8.91717],[48.01687,8.91725],[48.0173,8.91841],[48.01754,8.91949],[48.01786,8.92031]]],"t":3},{"n":"Zehntscheuergasse","a":7,"c":[48.0201,8.93227],"l":[[[48.01997,8.9331],[48.02007,8.93281],[48.02013,8.93224],[48.02015,8.93178],[48.02008,8.93157]]],"t":3},{"n":"Zeppelinstraße","a":25,"c":[48.0172,8.92859],"l":[[[48.01884,8.92961],[48.01803,8.92912],[48.01735,8.92888],[48.01622,8.92789],[48.01564,8.92707],[48.01563,8.92688],[48.01574,8.92649]],[[48.01679,8.92887],[48.01707,8.92867]]],"t":3},{"n":"Zollerstraße","a":2,"c":[48.01717,8.92086],"l":[[[48.01751,8.92054],[48.01705,8.92083],[48.01697,8.92084]]],"t":3}];
+const K=Math.max(...ST.map(s=>s.t));
+const COL=["#e0312b","#1f9d55","#2f5bd8","#f08a17","#8e3bc4","#0fa3b8","#d6339b","#8a5a24","#6f7d12","#1d2b7a"];
+for(let i=COL.length;i<K;i++)COL.push(`hsl(${Math.round((i*137.5)%360)} ${i%2?62:72}% ${i%3?38:46}%)`);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ui=document.getElementById('ui');
+const map=L.map('map',{zoomControl:false,attributionControl:true});
+const osm=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap-Mitwirkende'});
+const sat=L.layerGroup([
+ L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,attribution:'Luftbild © Esri'}),
+ L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}',{maxZoom:19})]);
+osm.addTo(map);
+let satOn=false;
+
+function route(){
+ const h=parseInt((location.hash||'').replace('#',''),10);
+ return h>=1&&h<=K?h:0;
+}
+let layers=L.layerGroup().addTo(map);
+let T=0,lastT=-1;
+// Abgehakte Straßen: auf diesem Handy gespeichert
+const DKEY='erledigt:'+location.pathname;
+let done=new Set();try{done=new Set(JSON.parse(localStorage.getItem(DKEY)||'[]'))}catch(e){}
+const dkey=s=>s.t+'|'+s.n;
+const isDone=s=>done.has(dkey(s));
+function save(){try{localStorage.setItem(DKEY,JSON.stringify([...done]))}catch(e){}}
+const GREY='#8a9099';
+function pop(s){const own=T&&s.t===T;return `<b>${esc(s.n)}</b><br>${s.a} Adressen · Gebiet ${s.t}${own&&isDone(s)?' · <b style="color:#1f9d55">erledigt</b>':''}<br><a href="${nav(s)}">Hinlaufen mit Google Maps</a>${own?`<br><button class="pbtn" data-i="${ST.indexOf(s)}">${isDone(s)?'Wieder öffnen':'Als erledigt abhaken'}</button>`:''}`}
+function drawLayers(){
+ layers.clearLayers();const bounds=[];
+ for(const s of ST){
+  const mine=!T||s.t===T,dn=T&&s.t===T&&isDone(s),col=dn?GREY:COL[s.t-1];
+  if(!s.l.length){L.circleMarker(s.c,{radius:mine?8:5,color:col,weight:3,fillOpacity:mine?.45:.15,opacity:mine?.65:.25}).addTo(layers).bindPopup(()=>pop(s));if(mine)bounds.push(s.c);continue}
+  if(T&&mine&&!dn)L.polyline(s.l,{color:col,weight:20,opacity:.14,lineCap:'round',interactive:false}).addTo(layers);
+  L.polyline(s.l,{color:col,weight:mine?(T?6:5):3,opacity:mine?(dn?.55:.6):.25,lineCap:'round',dashArray:dn?'1 9':null}).addTo(layers).bindPopup(()=>pop(s));
+  if(mine)s.l.forEach(l=>l.forEach(p=>bounds.push(p)));
+ }
+ return bounds;
+}
+// Mehr- und Einfamilienhäuser (ab Zoom 15/16)
+let HS=[],hl=L.layerGroup();fetch('houses.json').then(r=>r.ok?r.json():[]).then(j=>{HS=j;drawHouses()}).catch(()=>{});
+const mfhIcon=L.divIcon({className:'',html:'<div class="mfh">M</div>',iconSize:[16,16],iconAnchor:[8,8]});const HT=['Einfamilienhaus','Mehrfamilienhaus','Wohngebäude (Typ unbekannt)','Gewerbe / großes Gebäude'];
+function drawHouses(){hl.clearLayers();const cv=L.canvas({padding:.5});
+ for(const x of HS){if(T&&x[3]!==T)continue;const pop=`<b>${HT[x[2]]}</b>${x[5]?'<br><small>Typ geschätzt nach Gebäudegröße</small>':''}`;
+  const gc=T?null:COL[(x[3]-1)%COL.length];
+  if(x[2]===1)L.marker([x[0],x[1]],{icon:gc?L.divIcon({className:'',html:`<div class="mfh" style="background:${gc};border-color:#fff">M</div>`,iconSize:[16,16],iconAnchor:[8,8]}):mfhIcon,keyboard:false,zIndexOffset:500}).bindPopup(pop+(gc?' · Gebiet '+x[3]:'')).addTo(hl);
+  else L.circleMarker([x[0],x[1]],{renderer:cv,radius:x[2]===0?4.5:4,color:gc?'#fff':(x[2]===0?'#151416':'#8d8a85'),weight:gc?1.2:1.5,fillColor:gc||'#fff',fillOpacity:1}).bindPopup(pop+(gc?' · Gebiet '+x[3]:'')).addTo(hl)}
+ hvis()}
+function hvis(){const z=map.getZoom()>=(T?15:16);if(z&&!map.hasLayer(hl))hl.addTo(map);else if(!z&&map.hasLayer(hl))map.removeLayer(hl)}
+map.on('zoomend',hvis);
+function draw(){
+ T=route();const bounds=drawLayers();if(HS.length)drawHouses();
+ if(T!==lastT&&bounds.length)map.fitBounds(bounds,{padding:[30,30],paddingTopLeft:[20,90],paddingBottomRight:[20,T?170:220]});
+ lastT=T;
+ T?ui.innerHTML=terrUI():ui.innerHTML=overUI();
+ document.documentElement.style.setProperty('--c',T?COL[T-1]:'#2f5bd8');
+ bind();
+ if(T){startGPS();check()}
+}
+function toggle(i){const s=ST[i];if(!T||s.t!==T)return;const k=dkey(s);done.has(k)?done.delete(k):done.add(k);save();drawLayers();
+ const sh=document.getElementById('sh'),open=sh&&sh.classList.contains('on'),ul=sh&&sh.querySelector('ul'),sc=ul?ul.scrollTop:0,st=document.getElementById('st');
+ const keep=st?st.outerHTML:null;ui.innerHTML=terrUI();if(keep)document.getElementById('st').outerHTML=keep;bind();
+ const sh2=document.getElementById('sh');if(open){sh2.classList.add('on');sh2.querySelector('ul').scrollTop=sc}check()}
+map.on('popupopen',e=>{const b=e.popup.getElement().querySelector('.pbtn');if(b)b.onclick=()=>{toggle(+b.dataset.i);map.closePopup()}});
+const nav=s=>`https://www.google.com/maps/dir/?api=1&destination=${s.c[0]},${s.c[1]}&travelmode=walking`;
+const mineList=()=>ST.filter(s=>s.t===T).sort((a,b)=>(isDone(a)-isDone(b))||a.n.localeCompare(b.n,'de'));
+function terrUI(){
+ const m=mineList(),adr=m.reduce((x,s)=>x+s.a,0),dn=m.filter(isDone),da=dn.reduce((x,s)=>x+s.a,0),pct=adr?Math.round(da/adr*100):0;
+ return `<div class="bar"><div class="chip"><div class="dot">${T}</div><div style="min-width:0;flex:1"><b>Gebiet ${T} · Fridingen an der Donau</b><span>${dn.length} von ${m.length} Straßen erledigt · ${pct} %</span><div class="pg"><div style="width:${pct}%"></div></div></div></div><button class="btn" id="lay">Satellit</button></div>
+ <div class="panel"><div class="status" id="st">Standort wird gesucht …<small>Bitte den Standortzugriff erlauben.</small></div>
+ <div class="row"><button class="btn dark" id="me">Wo bin ich?</button><button class="btn" id="ls">Meine Straßen (${m.length-dn.length} offen)</button></div></div>
+ <div class="sheet" id="sh"><header>Gebiet ${T}: ${dn.length} von ${m.length} erledigt<button class="btn" id="cl" style="box-shadow:none;min-height:40px">Schließen</button></header><ul>${m.map(s=>{const i=ST.indexOf(s),d=isDone(s);return `<li class="${d?'dn':''}"><input type="checkbox" class="ck" data-i="${i}" ${d?'checked':''} aria-label="${esc(s.n)} erledigt"><button class="s" data-i="${i}">${esc(s.n)}</button><small>${s.a} Adr.</small><a href="${nav(s)}">Hinlaufen</a></li>`}).join('')}</ul></div>`;
+}
+function overUI(){
+ const sums=Array(K).fill(0);ST.forEach(s=>sums[s.t-1]+=s.a);
+ return `<div class="bar"><div class="chip"><div style="min-width:0"><b>Fridingen an der Donau · alle Gebiete</b><span>Gebiet antippen, um es zu öffnen</span></div></div><button class="btn" id="lay">Satellit</button></div>
+ <div class="over"><h1>Gebiet wählen</h1><div class="grid">${sums.map((a,i)=>`<a href="#${i+1}" style="border-color:${COL[i]}"><i style="background:${COL[i]}">${i+1}</i>Gebiet ${i+1}<small style="color:var(--mut);font-weight:400;margin-left:auto">${a}</small></a>`).join('')}</div></div>`;
+}
+function bind(){
+ const lay=document.getElementById('lay');
+ lay&&(lay.textContent=satOn?'Karte':'Satellit',lay.onclick=()=>{satOn=!satOn;if(satOn){map.removeLayer(osm);sat.addTo(map)}else{map.removeLayer(sat);osm.addTo(map)}lay.textContent=satOn?'Karte':'Satellit'});
+ const me=document.getElementById('me');me&&(me.onclick=()=>{if(pos)map.setView(pos,18);else startGPS(true)});
+ const sh=document.getElementById('sh');
+ const ls=document.getElementById('ls');ls&&(ls.onclick=()=>sh.classList.add('on'));
+ const cl=document.getElementById('cl');cl&&(cl.onclick=()=>sh.classList.remove('on'));
+ sh&&sh.addEventListener('change',e=>{const c=e.target.closest('input.ck');if(c)toggle(+c.dataset.i)});
+ sh&&sh.addEventListener('click',e=>{const b=e.target.closest('button.s');if(!b)return;const s=ST[+b.dataset.i];sh.classList.remove('on');const bb=L.latLngBounds(s.l.flat().length?s.l.flat():[s.c]);map.fitBounds(bb,{maxZoom:18,padding:[60,60]});});
+}
+
+// GPS
+let watch=null,pos=null,meMk=null,acc=null,first=true;
+function startGPS(center){
+ if(!('geolocation' in navigator)){setStatus('out','Standort nicht verfügbar','Dieses Handy oder dieser Browser gibt keinen Standort frei.');return}
+ if(watch!==null){if(center&&pos)map.setView(pos,18);return}
+ watch=navigator.geolocation.watchPosition(p=>{
+  pos=[p.coords.latitude,p.coords.longitude];
+  if(!meMk){meMk=L.marker(pos,{icon:L.divIcon({className:'',html:'<div class="me"></div>',iconSize:[20,20],iconAnchor:[10,10]}),interactive:false,zIndexOffset:1000}).addTo(map);acc=L.circle(pos,{radius:p.coords.accuracy,color:'#1a73e8',weight:1,fillOpacity:.1,interactive:false}).addTo(map)}
+  else{meMk.setLatLng(pos);acc.setLatLng(pos).setRadius(p.coords.accuracy)}
+  if(first&&center)map.setView(pos,18);first=false;
+  check();
+ },err=>{watch=null;setStatus('out','Kein Standort',err.code===1?'Standortzugriff wurde abgelehnt. In den Browser-Einstellungen für diese Seite erlauben.':'Standort konnte nicht ermittelt werden. Draußen klappt es meist besser.')},{enableHighAccuracy:true,maximumAge:5000,timeout:20000});
+}
+function segDist(p,a,b){const kx=Math.cos(p[0]*Math.PI/180)*111320,ky=110540;const ax=(a[1]-p[1])*kx,ay=(a[0]-p[0])*ky,bx=(b[1]-p[1])*kx,by=(b[0]-p[0])*ky;const dx=bx-ax,dy=by-ay,l=dx*dx+dy*dy;let t=l?-(ax*dx+ay*dy)/l:0;t=Math.max(0,Math.min(1,t));return Math.hypot(ax+t*dx,ay+t*dy)}
+function nearest(filter){let best=null,bd=1e9;for(const s of ST){if(filter&&!filter(s))continue;for(const l of s.l)for(let i=1;i<l.length;i++){const d=segDist(pos,l[i-1],l[i]);if(d<bd){bd=d;best=s}}if(!s.l.length){const d=segDist(pos,s.c,s.c);if(d<bd){bd=d;best=s}}}return[best,bd]}
+function check(){
+ if(!T||!pos)return;
+ const [s,d]=nearest();
+ if(s&&d<45&&s.t===T){setStatus('in',`Du bist richtig: ${s.n}`,isDone(s)?'Diese Straße ist schon abgehakt.':`Gebiet ${T} · ${s.a} Adressen · noch offen`);return}
+ const [m,dm]=nearest(x=>x.t===T);
+ const where=s&&d<45?`Du bist in ${s.n} (Gebiet ${s.t})`:'Du bist außerhalb deines Gebiets';
+ setStatus('out',where,m?`Nächste Straße von dir: ${m.n}, ca. ${dm<1000?Math.round(dm/10)*10+' m':(dm/1000).toFixed(1).replace('.',',')+' km'}`:'');
+}
+function setStatus(c,t,sm){const el=document.getElementById('st');if(!el)return;el.className='status '+c;el.innerHTML=`${esc(t)}<small>${esc(sm)}</small>`}
+
+window.addEventListener('hashchange',()=>{draw();check()});
+draw();
+}
+</script>
+</body>
+</html>

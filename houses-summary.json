@@ -1,46 +1,318 @@
 {
- "badschoenborn": {
-  "name": "Bad Schönborn",
-  "gebaeude": 4177,
-  "wohneinheiten": 6049,
-  "EFH": 3179,
-  "MFH": 328,
-  "unbekannt": 664,
-  "gewerbe": 6,
-  "geschaetzt": 3343,
-  "mit_stockwerken": 133,
+ "villingenschwenningen": {
+  "name": "Villingen-Schwenningen",
+  "gebaeude": 20121,
+  "wohneinheiten": 45519,
+  "EFH": 12531,
+  "MFH": 4197,
+  "unbekannt": 3349,
+  "gewerbe": 44,
+  "geschaetzt": 14810,
+  "mit_stockwerken": 2276,
   "typen": [
    [
     "yes",
-    3200
-   ],
-   [
-    "house",
-    272
-   ],
-   [
-    "detached",
-    226
-   ],
-   [
-    "terrace",
-    157
-   ],
-   [
-    "residential",
-    157
+    13829
    ],
    [
     "apartments",
-    100
+    2179
+   ],
+   [
+    "house",
+    1175
+   ],
+   [
+    "residential",
+    1140
    ],
    [
     "semidetached_house",
-    64
+    870
    ],
    [
-    "transportation",
+    "detached",
+    600
+   ],
+   [
+    "terrace",
+    285
+   ],
+   [
+    "farm",
+    12
+   ]
+  ]
+ },
+ "singen": {
+  "name": "Singen",
+  "gebaeude": 8975,
+  "wohneinheiten": 17625,
+  "EFH": 7173,
+  "MFH": 1167,
+  "unbekannt": 618,
+  "gewerbe": 17,
+  "geschaetzt": 3823,
+  "mit_stockwerken": 504,
+  "typen": [
+   [
+    "house",
+    4422
+   ],
+   [
+    "yes",
+    3608
+   ],
+   [
+    "apartments",
+    489
+   ],
+   [
+    "terrace",
+    201
+   ],
+   [
+    "residential",
+    133
+   ],
+   [
+    "detached",
+    72
+   ],
+   [
+    "semidetached_house",
+    26
+   ],
+   [
+    "bungalow",
+    21
+   ]
+  ]
+ },
+ "spaichingen": {
+  "name": "Spaichingen",
+  "gebaeude": 3613,
+  "wohneinheiten": 6403,
+  "EFH": 2960,
+  "MFH": 379,
+  "unbekannt": 265,
+  "gewerbe": 9,
+  "geschaetzt": 3388,
+  "mit_stockwerken": 47,
+  "typen": [
+   [
+    "yes",
+    3144
+   ],
+   [
+    "residential",
+    242
+   ],
+   [
+    "house",
+    109
+   ],
+   [
+    "detached",
+    85
+   ],
+   [
+    "apartments",
+    12
+   ],
+   [
+    "semidetached_house",
+    6
+   ],
+   [
+    "terrace",
+    6
+   ],
+   [
+    "farm",
+    4
+   ]
+  ]
+ },
+ "fridingen": {
+  "name": "Fridingen an der Donau",
+  "gebaeude": 1173,
+  "wohneinheiten": 1803,
+  "EFH": 1079,
+  "MFH": 81,
+  "unbekannt": 11,
+  "gewerbe": 2,
+  "geschaetzt": 1144,
+  "mit_stockwerken": 26,
+  "typen": [
+   [
+    "yes",
+    1132
+   ],
+   [
+    "detached",
+    26
+   ],
+   [
+    "residential",
+    14
+   ],
+   [
+    "house",
     1
+   ]
+  ]
+ },
+ "rietheimweilheim": {
+  "name": "Rietheim-Weilheim",
+  "gebaeude": 915,
+  "wohneinheiten": 1438,
+  "EFH": 819,
+  "MFH": 81,
+  "unbekannt": 14,
+  "gewerbe": 1,
+  "geschaetzt": 876,
+  "mit_stockwerken": 6,
+  "typen": [
+   [
+    "yes",
+    878
+   ],
+   [
+    "house",
+    23
+   ],
+   [
+    "apartments",
+    10
+   ],
+   [
+    "detached",
+    4
+   ]
+  ]
+ },
+ "frittlingen": {
+  "name": "Frittlingen",
+  "gebaeude": 1195,
+  "wohneinheiten": 1959,
+  "EFH": 558,
+  "MFH": 116,
+  "unbekannt": 520,
+  "gewerbe": 1,
+  "geschaetzt": 1190,
+  "mit_stockwerken": 0,
+  "typen": [
+   [
+    "yes",
+    1185
+   ],
+   [
+    "residential",
+    4
+   ],
+   [
+    "house",
+    4
+   ],
+   [
+    "mortuary",
+    1
+   ],
+   [
+    "apartments",
+    1
+   ]
+  ]
+ },
+ "wehingen": {
+  "name": "Wehingen",
+  "gebaeude": 1327,
+  "wohneinheiten": 2358,
+  "EFH": 1193,
+  "MFH": 116,
+  "unbekannt": 14,
+  "gewerbe": 4,
+  "geschaetzt": 1281,
+  "mit_stockwerken": 7,
+  "typen": [
+   [
+    "yes",
+    1229
+   ],
+   [
+    "residential",
+    52
+   ],
+   [
+    "house",
+    29
+   ],
+   [
+    "detached",
+    17
+   ]
+  ]
+ },
+ "gosheim": {
+  "name": "Gosheim",
+  "gebaeude": 1232,
+  "wohneinheiten": 2578,
+  "EFH": 975,
+  "MFH": 158,
+  "unbekannt": 93,
+  "gewerbe": 6,
+  "geschaetzt": 1220,
+  "mit_stockwerken": 1,
+  "typen": [
+   [
+    "yes",
+    1220
+   ],
+   [
+    "house",
+    9
+   ],
+   [
+    "apartments",
+    2
+   ],
+   [
+    "detached",
+    1
+   ]
+  ]
+ },
+ "wellendingen": {
+  "name": "Wellendingen",
+  "gebaeude": 1135,
+  "wohneinheiten": 1934,
+  "EFH": 973,
+  "MFH": 125,
+  "unbekannt": 36,
+  "gewerbe": 1,
+  "geschaetzt": 746,
+  "mit_stockwerken": 6,
+  "typen": [
+   [
+    "yes",
+    748
+   ],
+   [
+    "detached",
+    344
+   ],
+   [
+    "semidetached_house",
+    36
+   ],
+   [
+    "apartments",
+    5
+   ],
+   [
+    "house",
+    2
    ]
   ]
  }

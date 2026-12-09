@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Gebietskarte Rietheim-Weilheim</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<style>
+:root{--ink:#16191d;--mut:#5d646c;--paper:#fff;--line:#e2ded5;--c:#2f5bd8}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:#eee}
+#map{position:fixed;inset:0}
+.bar{position:fixed;left:10px;right:10px;top:calc(10px + env(safe-area-inset-top));z-index:500;display:flex;gap:8px;align-items:center}
+.chip{flex:1;min-width:0;background:var(--paper);border-radius:14px;padding:9px 12px;box-shadow:0 2px 10px rgba(0,0,0,.18);display:flex;align-items:center;gap:10px}
+.dot{width:30px;height:30px;flex:none;border-radius:50%;background:var(--c);color:#fff;font-weight:700;display:grid;place-items:center}
+.chip b{display:block;font-size:17px}
+.chip span{color:var(--mut);font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+.btn{border:0;background:var(--paper);border-radius:14px;min-height:48px;padding:0 14px;font:600 15px system-ui,sans-serif;color:var(--ink);box-shadow:0 2px 10px rgba(0,0,0,.18);cursor:pointer}
+.btn.dark{background:var(--ink);color:#fff}
+.panel{position:fixed;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:500;display:flex;flex-direction:column;gap:8px}
+.status{background:var(--paper);border-radius:14px;padding:12px 14px;box-shadow:0 2px 10px rgba(0,0,0,.18);font-size:16px;border-left:8px solid #999}
+.status.in{border-left-color:#1f9d55}.status.out{border-left-color:#e0312b}
+.status small{display:block;color:var(--mut);font-size:13px;margin-top:2px}
+.row{display:flex;gap:8px}.row .btn{flex:1}
+.sheet{position:fixed;inset:auto 0 0 0;max-height:70%;z-index:600;background:var(--paper);border-radius:18px 18px 0 0;box-shadow:0 -4px 20px rgba(0,0,0,.25);display:none;flex-direction:column;padding-bottom:env(safe-area-inset-bottom)}
+.sheet.on{display:flex}
+.sheet header{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border-bottom:1px solid var(--line);font-weight:700}
+.sheet ul{list-style:none;margin:0;padding:0;overflow:auto}
+.sheet li{display:flex;align-items:center;gap:8px;padding:6px 10px 6px 16px;border-bottom:1px solid var(--line)}
+.sheet li button.s{flex:1;text-align:left;border:0;background:none;font:16px system-ui,sans-serif;min-height:44px;color:var(--ink);cursor:pointer}
+.sheet li small{color:var(--mut);font-size:13px;white-space:nowrap}
+.sheet li a{font-size:14px;font-weight:600;color:var(--c);text-decoration:none;padding:10px 6px;white-space:nowrap}
+.sheet li .ck{width:24px;height:24px;flex:none;accent-color:#1f9d55}
+.sheet li.dn button.s{text-decoration:line-through;color:var(--mut)}
+.pg{height:5px;border-radius:3px;background:#e8e5de;margin-top:5px;overflow:hidden}.pg>div{height:100%;background:#1f9d55;border-radius:3px}
+.mfh{width:16px;height:16px;background:#151416;border:2px solid #fff;border-radius:3px;box-shadow:0 1px 3px rgba(0,0,0,.45);color:#fff;font:800 9px/12px system-ui,sans-serif;text-align:center}
+.pbtn{margin-top:8px;border:0;border-radius:8px;background:#1f9d55;color:#fff;font:600 14px system-ui,sans-serif;padding:8px 12px;cursor:pointer}
+.over{position:fixed;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:500;background:var(--paper);border-radius:16px;padding:14px;box-shadow:0 2px 12px rgba(0,0,0,.2);max-height:42vh;overflow:auto}
+.over h1{font-size:20px;margin:0 0 10px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:6px}
+.grid a{display:flex;align-items:center;gap:6px;padding:6px 8px;font-size:14px;border-radius:12px;border:2px solid;text-decoration:none;color:var(--ink);font-weight:600}
+.grid a i{width:26px;height:26px;border-radius:50%;color:#fff;display:grid;place-items:center;font-style:normal;font-size:14px;flex:none}
+.me{width:20px;height:20px;border-radius:50%;background:#1a73e8;border:3px solid #fff;box-shadow:0 0 0 2px rgba(26,115,232,.35),0 1px 4px rgba(0,0,0,.4)}
+.leaflet-control-attribution{font-size:10px}
+</style>
+</head>
+<body>
+<div id="map"></div>
+<div id="ui"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+{
+const ST=[{"n":"Ahornweg (Rietheim)","a":13,"c":[48.04002,8.77303],"l":[[[48.03967,8.77383],[48.03964,8.77339],[48.03958,8.77338],[48.03959,8.7727],[48.03969,8.7727],[48.0397,8.7724],[48.04025,8.77241],[48.04018,8.77386]]],"t":1},{"n":"Alemannenweg (Rietheim)","a":7,"c":[48.04265,8.7697],"l":[[[48.04196,8.77012],[48.04247,8.77012],[48.04245,8.76972],[48.04289,8.76961]]],"t":1},{"n":"Alleenstraße (Rietheim)","a":10,"c":[48.0408,8.77408],"l":[[[48.03941,8.77382],[48.04051,8.77386],[48.04091,8.77384],[48.04092,8.77377]],[[48.04092,8.77377],[48.0413,8.77385],[48.04131,8.77418],[48.0418,8.77419]]],"t":1},{"n":"Alter Garten (Rietheim)","a":3,"c":[48.03803,8.77565],"l":[[[48.03873,8.77522],[48.03872,8.77557]],[[48.03871,8.77594],[48.03872,8.77557],[48.03764,8.77574],[48.03767,8.77659]]],"t":1},{"n":"Am Bol","a":4,"c":[48.02617,8.78198],"l":[[[48.0256,8.78086],[48.02633,8.78099]],[[48.02633,8.78099],[48.02623,8.78257],[48.02574,8.78255]],[[48.02566,8.78144],[48.02562,8.78105]]],"t":2},{"n":"Am Faulenbach (Weilheim)","a":6,"c":[48.02208,8.7765],"l":[[[48.02133,8.77619],[48.0217,8.77625],[48.02196,8.77645],[48.02217,8.7765]]],"t":2},{"n":"Am Schaibenrain (Rietheim)","a":4,"c":[48.03757,8.78823],"l":[],"t":1},{"n":"Am Zimmerplatz (Rietheim)","a":28,"c":[48.04275,8.78087],"l":[[[48.04264,8.77779],[48.04262,8.7801],[48.04299,8.78462]]],"t":1},{"n":"Bahnhofstraße (Rietheim)","a":13,"c":[48.03873,8.78158],"l":[[[48.04021,8.78438],[48.03995,8.78416],[48.03866,8.78275]],[[48.03846,8.77705],[48.03846,8.77718]],[[48.03846,8.77718],[48.0385,8.77711]],[[48.0377,8.77892],[48.03846,8.77718]],[[48.03799,8.78209],[48.03752,8.78173]],[[48.03866,8.78275],[48.03816,8.78223]],[[48.03816,8.78223],[48.03799,8.78209]]],"t":1},{"n":"Beethovenstraße (Weilheim)","a":13,"c":[48.02356,8.77211],"l":[[[48.02372,8.77101],[48.02342,8.77314]]],"t":2},{"n":"Bergstraße (Weilheim)","a":8,"c":[48.02415,8.77229],"l":[[[48.02447,8.77044],[48.02395,8.77369]]],"t":2},{"n":"Blumenstraße (Weilheim)","a":19,"c":[48.02134,8.77375],"l":[[[48.02089,8.77461],[48.02104,8.77321],[48.02108,8.77315],[48.02157,8.77328],[48.0216,8.77334],[48.02144,8.77472]]],"t":2},{"n":"Buchenweg (Rietheim)","a":14,"c":[48.04111,8.77281],"l":[[[48.04092,8.77377],[48.04098,8.77317],[48.04103,8.77313],[48.04129,8.7732],[48.04135,8.77275],[48.04137,8.77253],[48.04111,8.77244],[48.04106,8.7725],[48.04086,8.77246],[48.04078,8.77311],[48.04098,8.77317]]],"t":1},{"n":"Bulzingen (Rietheim)","a":25,"c":[48.04172,8.76679],"l":[[[48.04192,8.76953],[48.04187,8.76873],[48.0417,8.76738],[48.0415,8.76665],[48.0412,8.76425],[48.04122,8.76408]]],"t":1},{"n":"Bulzinger Straße (Rietheim)","a":46,"c":[48.04072,8.7765],"l":[[[48.03847,8.78196],[48.0388,8.78159]],[[48.03933,8.78057],[48.04025,8.77871],[48.0405,8.77737],[48.04084,8.77635]],[[48.04114,8.7758],[48.04135,8.77546],[48.04161,8.77481],[48.04197,8.77343],[48.04204,8.77269],[48.04203,8.7715],[48.04196,8.77012]],[[48.04199,8.77045],[48.04174,8.7705],[48.04165,8.77066],[48.04134,8.77067]],[[48.0409,8.77618],[48.04114,8.7758]],[[48.0388,8.78159],[48.03933,8.78057]]],"t":1},{"n":"Dammstraße (Rietheim)","a":2,"c":[48.03802,8.78119],"l":[[[48.03756,8.78064],[48.03773,8.78077]],[[48.03773,8.78077],[48.03856,8.78141]]],"t":1},{"n":"Dürbheimer Straße (Rietheim)","a":31,"c":[48.03912,8.78066],"l":[[[48.03933,8.78057],[48.04067,8.78283]],[[48.03594,8.77783],[48.03708,8.77896]],[[48.0374,8.77925],[48.03751,8.77934]],[[48.04046,8.78122],[48.04021,8.78127],[48.04003,8.78178]],[[48.03933,8.78234],[48.03974,8.78125]],[[48.03751,8.77934],[48.03933,8.78057]]],"t":1},{"n":"Eisenbahnstraße (Weilheim)","a":29,"c":[48.02458,8.77637],"l":[[[48.02558,8.77628],[48.02814,8.77677]],[[48.02738,8.77764],[48.02758,8.77663]],[[48.02632,8.77715],[48.02638,8.77639]],[[48.02535,8.77634],[48.02545,8.77635]],[[48.01978,8.77514],[48.02518,8.77618]],[[48.02518,8.77618],[48.02535,8.77634]]],"t":2},{"n":"Eschenweg (Rietheim)","a":6,"c":[48.04021,8.77463],"l":[[[48.04034,8.7748],[48.04039,8.77508]],[[48.04035,8.77511],[48.04064,8.77496]],[[48.04034,8.7748],[48.03989,8.775],[48.03971,8.77426],[48.03969,8.77396]],[[48.04023,8.77386],[48.04024,8.77426],[48.04038,8.77478],[48.04034,8.7748]]],"t":1},{"n":"Friedrichstraße (Rietheim)","a":41,"c":[48.04054,8.77991],"l":[[[48.03808,8.77804],[48.03997,8.7793]],[[48.04276,8.78174],[48.04221,8.7816],[48.04183,8.7813],[48.04006,8.77915]]],"t":1},{"n":"Gartenstraße (Rietheim)","a":12,"c":[48.04294,8.77152],"l":[[[48.04203,8.7715],[48.04308,8.77147],[48.04353,8.77125]]],"t":1},{"n":"Gebharden Brunnen (Rietheim)","a":4,"c":[48.03518,8.7891],"l":[[[48.03443,8.78857],[48.03448,8.78865],[48.03564,8.78953]]],"t":1},{"n":"Goethestraße (Weilheim)","a":9,"c":[48.02757,8.77338],"l":[[[48.02855,8.77345],[48.02663,8.77277]]],"t":2},{"n":"Heuchen (Rietheim)","a":4,"c":[48.04359,8.77313],"l":[[[48.04375,8.77336],[48.04362,8.77304],[48.04326,8.77292]]],"t":1},{"n":"Heuchenweg (Rietheim)","a":5,"c":[48.04254,8.77281],"l":[[[48.04329,8.77299],[48.04326,8.77292],[48.04204,8.77269]]],"t":1},{"n":"Hinteres Öschle (Weilheim)","a":5,"c":[48.02722,8.77585],"l":[[[48.0269,8.77473],[48.02682,8.77532],[48.02687,8.7756],[48.02707,8.77575],[48.02771,8.77594],[48.02783,8.77588],[48.02781,8.77571],[48.02767,8.77576],[48.02761,8.77588]],[[48.02687,8.7756],[48.02648,8.77555]]],"t":2},{"n":"Hinterm Höfle (Rietheim)","a":11,"c":[48.04086,8.78964],"l":[[[48.03994,8.78972],[48.04044,8.78955],[48.04116,8.7896]]],"t":1},{"n":"Höfle (Rietheim)","a":20,"c":[48.03893,8.78884],"l":[[[48.04018,8.79054],[48.04003,8.79007],[48.03987,8.78978],[48.03947,8.78939],[48.03909,8.78873],[48.03888,8.78856],[48.03805,8.78826],[48.03792,8.78805],[48.03784,8.7876]],[[48.03784,8.7876],[48.0376,8.78619]]],"t":1},{"n":"Hohrain (Rietheim)","a":5,"c":[48.03454,8.78677],"l":[[[48.03523,8.78717],[48.03507,8.78701],[48.03468,8.78678],[48.0339,8.78649]]],"t":1},{"n":"Hölderlinstraße (Rietheim)","a":8,"c":[48.04196,8.77903],"l":[[[48.04129,8.77952],[48.04167,8.7789],[48.04187,8.77883],[48.04195,8.77886],[48.04235,8.77929],[48.0426,8.77939]]],"t":1},{"n":"Im Grund (Rietheim)","a":11,"c":[48.04046,8.78877],"l":[[[48.03945,8.7891],[48.04004,8.78865],[48.04076,8.78866],[48.0411,8.78893],[48.04116,8.78905]]],"t":1},{"n":"Im Schönblick (Rietheim)","a":6,"c":[48.03566,8.78791],"l":[[[48.03513,8.78742],[48.03604,8.78825],[48.03586,8.7889]]],"t":1},{"n":"Jahnstraße (Weilheim)","a":45,"c":[48.02211,8.77473],"l":[[[48.02284,8.77507],[48.02435,8.77531],[48.02509,8.77551],[48.02549,8.7757]],[[48.02218,8.77484],[48.02034,8.77451],[48.02027,8.77431],[48.02005,8.77425],[48.02012,8.77361],[48.02019,8.77351],[48.02035,8.77354],[48.02038,8.77312],[48.02027,8.77311],[48.02028,8.77267]],[[48.02284,8.77507],[48.02218,8.77484]]],"t":2},{"n":"Kapellenweg (Weilheim)","a":7,"c":[48.02631,8.77176],"l":[[[48.02649,8.77079],[48.02622,8.7725]],[[48.02622,8.7725],[48.02638,8.77258],[48.02635,8.77287],[48.02638,8.77297]]],"t":2},{"n":"Karlstraße (Rietheim)","a":10,"c":[48.03818,8.7807],"l":[[[48.03762,8.78024],[48.03898,8.78129]]],"t":1},{"n":"Kehlen","a":4,"c":[48.04894,8.76909],"l":[[[48.04884,8.76964],[48.04902,8.76933],[48.04902,8.76905],[48.04897,8.76897],[48.04876,8.76888],[48.04839,8.76904]]],"t":1},{"n":"Kirchstraße (Weilheim)","a":38,"c":[48.02531,8.77635],"l":[[[48.02534,8.77749],[48.02539,8.77739],[48.02545,8.77635]],[[48.02477,8.7776],[48.02444,8.77738]],[[48.02545,8.77627],[48.02549,8.7757],[48.02574,8.77428]],[[48.02477,8.7776],[48.02521,8.77757],[48.02534,8.77749]],[[48.02545,8.77635],[48.02545,8.77627]]],"t":2},{"n":"Langes Gewand (Weilheim)","a":2,"c":[48.03009,8.77541],"l":[[[48.03048,8.77593],[48.03063,8.77498]],[[48.03063,8.77498],[48.03016,8.77481]]],"t":2},{"n":"Lerchenstraße (Rietheim)","a":13,"c":[48.04277,8.77047],"l":[[[48.042,8.7706],[48.04271,8.77054],[48.04337,8.77034]]],"t":1},{"n":"Lindenstraße (Rietheim)","a":37,"c":[48.03982,8.78011],"l":[[[48.03782,8.77863],[48.03971,8.77979],[48.04089,8.78111],[48.04144,8.78191],[48.04177,8.78229],[48.04228,8.78259],[48.04283,8.78265]]],"t":1},{"n":"Ludwig-Finckh-Straße (Rietheim)","a":11,"c":[48.04123,8.77941],"l":[[[48.04199,8.78021],[48.04156,8.77984],[48.04094,8.77906],[48.04054,8.7781],[48.04041,8.77795]]],"t":1},{"n":"Lupbühl (Rietheim)","a":20,"c":[48.03471,8.77382],"l":[[[48.0345,8.77566],[48.03442,8.77455],[48.03444,8.77428],[48.03456,8.77365],[48.03491,8.77321],[48.03506,8.77258],[48.03505,8.77234],[48.03511,8.7722]]],"t":2},{"n":"Mozartstraße (Weilheim)","a":16,"c":[48.02744,8.77387],"l":[[[48.02839,8.7742],[48.02616,8.77345]]],"t":2},{"n":"Mühlstraße","a":2,"c":[48.02561,8.78256],"l":[],"t":2},{"n":"Mühlstraße (Weilheim)","a":7,"c":[48.02452,8.77858],"l":[[[48.02446,8.77953],[48.02448,8.77939]],[[48.02449,8.77932],[48.02463,8.77873],[48.02473,8.77768],[48.02477,8.7776]],[[48.02448,8.77939],[48.02449,8.77932]],[[48.02441,8.77982],[48.02446,8.77953]]],"t":2},{"n":"Nelkenstraße (Rietheim)","a":2,"c":[48.04198,8.77495],"l":[[[48.04229,8.7749],[48.04223,8.77479],[48.04161,8.77481]]],"t":1},{"n":"Obere Hauptstraße","a":1,"c":[48.03276,8.77734],"l":[[[48.03593,8.77709],[48.03522,8.77715]],[[48.03304,8.77687],[48.03246,8.77684]]],"t":1},{"n":"Obere Hauptstraße (Rietheim)","a":25,"c":[48.03917,8.7765],"l":[[[48.0409,8.77618],[48.04011,8.77627],[48.03847,8.7768]],[[48.03823,8.77687],[48.03686,8.77714],[48.03641,8.77713]],[[48.04284,8.77645],[48.04208,8.77632]],[[48.04157,8.77624],[48.04117,8.77619]],[[48.04117,8.77619],[48.0409,8.77618]]],"t":1},{"n":"Panoramastraße (Rietheim)","a":7,"c":[48.0354,8.78858],"l":[[[48.03586,8.7889],[48.03483,8.78801]]],"t":1},{"n":"Rathausplatz","a":1,"c":[48.03701,8.782],"l":[],"t":1},{"n":"Rathausplatz (Rietheim)","a":2,"c":[48.03775,8.78237],"l":[[[48.03734,8.7826],[48.03787,8.78234],[48.03799,8.78209]]],"t":1},{"n":"Rathausstraße (Weilheim)","a":15,"c":[48.02645,8.77715],"l":[[[48.02542,8.77694],[48.02632,8.77715],[48.02694,8.77739],[48.02738,8.77764]]],"t":2},{"n":"Richard-Wagner-Straße (Weilheim)","a":12,"c":[48.02245,8.77344],"l":[[[48.02263,8.7716],[48.02246,8.77291]],[[48.02218,8.77484],[48.02246,8.77291]]],"t":2},{"n":"Rosenstraße (Rietheim)","a":3,"c":[48.04192,8.77547],"l":[[[48.04135,8.77546],[48.04225,8.77556]]],"t":1},{"n":"Rußberger Straße (Rietheim)","a":3,"c":[48.03813,8.78442],"l":[[[48.03792,8.78511],[48.03806,8.7849],[48.03816,8.78483]],[[48.03833,8.78384],[48.0381,8.7845],[48.03816,8.78483]]],"t":1},{"n":"Schillerstraße (Weilheim)","a":12,"c":[48.02517,8.77299],"l":[[[48.02579,8.77396],[48.0258,8.77313],[48.02522,8.773],[48.02412,8.77263]]],"t":2},{"n":"Schloßstraße (Rietheim)","a":15,"c":[48.03832,8.78374],"l":[[[48.03833,8.78384],[48.03895,8.78434],[48.03977,8.78489]],[[48.03831,8.78379],[48.03833,8.78384]],[[48.03737,8.7827],[48.0374,8.78279],[48.03831,8.78379]]],"t":1},{"n":"Schmidten (Rietheim)","a":13,"c":[48.03629,8.78706],"l":[[[48.03691,8.78667],[48.03642,8.78721],[48.03619,8.78726],[48.03561,8.78703],[48.03544,8.78705],[48.03523,8.78717],[48.03488,8.78788]],[[48.03691,8.78667],[48.03686,8.78658],[48.03655,8.78639]],[[48.0376,8.78619],[48.03742,8.78639],[48.03691,8.78667]]],"t":1},{"n":"Schubertstraße (Weilheim)","a":19,"c":[48.02241,8.77097],"l":[[[48.02186,8.77065],[48.02184,8.77105],[48.02175,8.77118],[48.02174,8.77151],[48.02184,8.7717]],[[48.02294,8.77145],[48.02298,8.77084]],[[48.02298,8.77084],[48.02237,8.77077],[48.02236,8.77109],[48.02184,8.77105]],[[48.02298,8.77084],[48.02318,8.77085]]],"t":2},{"n":"Schulstraße (Rietheim)","a":4,"c":[48.04067,8.7818],"l":[[[48.04118,8.78155],[48.04055,8.78263]]],"t":1},{"n":"Schwabstraße (Weilheim)","a":7,"c":[48.02517,8.77128],"l":[[[48.02575,8.77153],[48.02437,8.77107]]],"t":2},{"n":"Seitinger Straße (Weilheim)","a":12,"c":[48.02654,8.77283],"l":[[[48.02642,8.77307],[48.02663,8.77277],[48.0267,8.77258],[48.02695,8.77125],[48.02698,8.77088]],[[48.02616,8.77345],[48.02642,8.77307]],[[48.02574,8.77428],[48.02579,8.77396],[48.02616,8.77345]]],"t":2},{"n":"Silcherstraße (Weilheim)","a":9,"c":[48.02297,8.77424],"l":[[[48.02313,8.77326],[48.02284,8.77507]]],"t":2},{"n":"Streitwiesen (Weilheim)","a":1,"c":[48.01947,8.77697],"l":[[[48.01971,8.7766],[48.01984,8.77661]]],"t":2},{"n":"Talstraße (Weilheim)","a":15,"c":[48.02319,8.77669],"l":[[[48.02276,8.7757],[48.02267,8.77619],[48.02273,8.77635],[48.02383,8.77708]]],"t":2},{"n":"Uhlandstraße (Weilheim)","a":35,"c":[48.02276,8.77165],"l":[[[48.02555,8.77307],[48.02577,8.77138]],[[48.02609,8.77245],[48.02425,8.77179],[48.02363,8.77163]],[[48.02202,8.77157],[48.02165,8.77186],[48.02144,8.77187]],[[48.02144,8.77187],[48.02136,8.77185],[48.02126,8.77171],[48.0212,8.77152],[48.0212,8.77093],[48.02084,8.77086],[48.02033,8.77092],[48.0203,8.77151],[48.02041,8.77151],[48.0204,8.77169],[48.02029,8.77167],[48.0203,8.77151]],[[48.0212,8.77093],[48.0212,8.77079],[48.02112,8.77078],[48.0211,8.77091]]],"t":2},{"n":"Unter der Halde (Rietheim)","a":9,"c":[48.03416,8.78759],"l":[[[48.03402,8.78766],[48.03413,8.78736]],[[48.03456,8.78766],[48.03445,8.78802]],[[48.0339,8.78649],[48.03372,8.78697],[48.03377,8.78709],[48.03488,8.78788]]],"t":1},{"n":"Untere Hauptstraße","a":1,"c":[48.02638,8.77473],"l":[],"t":2},{"n":"Untere Hauptstraße (Weilheim)","a":41,"c":[48.02401,8.77361],"l":[[[48.02196,8.77271],[48.02263,8.77299],[48.02395,8.77369],[48.02574,8.77428],[48.02721,8.77485]],[[48.02084,8.77242],[48.0209,8.77243]],[[48.0217,8.77263],[48.02196,8.77271]],[[48.02028,8.77267],[48.02059,8.77255],[48.02093,8.77258]],[[48.02176,8.7728],[48.02192,8.77282],[48.02196,8.77271]]],"t":2},{"n":"Unterm Steinbruch (Rietheim)","a":6,"c":[48.04076,8.79041],"l":[[[48.04018,8.79054],[48.04138,8.79063]]],"t":1},{"n":"Weihergasse (Weilheim)","a":8,"c":[48.02546,8.77856],"l":[[[48.02529,8.77923],[48.02531,8.77892],[48.02527,8.77866],[48.02537,8.77778],[48.02534,8.77749]]],"t":2},{"n":"Wilhelmstraße (Rietheim)","a":13,"c":[48.03929,8.77782],"l":[[[48.03839,8.77737],[48.03913,8.77785],[48.04014,8.77862]]],"t":1}];
+const K=Math.max(...ST.map(s=>s.t));
+const COL=["#e0312b","#1f9d55","#2f5bd8","#f08a17","#8e3bc4","#0fa3b8","#d6339b","#8a5a24","#6f7d12","#1d2b7a"];
+for(let i=COL.length;i<K;i++)COL.push(`hsl(${Math.round((i*137.5)%360)} ${i%2?62:72}% ${i%3?38:46}%)`);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ui=document.getElementById('ui');
+const map=L.map('map',{zoomControl:false,attributionControl:true});
+const osm=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap-Mitwirkende'});
+const sat=L.layerGroup([
+ L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,attribution:'Luftbild © Esri'}),
+ L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}',{maxZoom:19})]);
+osm.addTo(map);
+let satOn=false;
+
+function route(){
+ const h=parseInt((location.hash||'').replace('#',''),10);
+ return h>=1&&h<=K?h:0;
+}
+let layers=L.layerGroup().addTo(map);
+let T=0,lastT=-1;
+// Abgehakte Straßen: auf diesem Handy gespeichert
+const DKEY='erledigt:'+location.pathname;
+let done=new Set();try{done=new Set(JSON.parse(localStorage.getItem(DKEY)||'[]'))}catch(e){}
+const dkey=s=>s.t+'|'+s.n;
+const isDone=s=>done.has(dkey(s));
+function save(){try{localStorage.setItem(DKEY,JSON.stringify([...done]))}catch(e){}}
+const GREY='#8a9099';
+function pop(s){const own=T&&s.t===T;return `<b>${esc(s.n)}</b><br>${s.a} Adressen · Gebiet ${s.t}${own&&isDone(s)?' · <b style="color:#1f9d55">erledigt</b>':''}<br><a href="${nav(s)}">Hinlaufen mit Google Maps</a>${own?`<br><button class="pbtn" data-i="${ST.indexOf(s)}">${isDone(s)?'Wieder öffnen':'Als erledigt abhaken'}</button>`:''}`}
+function drawLayers(){
+ layers.clearLayers();const bounds=[];
+ for(const s of ST){
+  const mine=!T||s.t===T,dn=T&&s.t===T&&isDone(s),col=dn?GREY:COL[s.t-1];
+  if(!s.l.length){L.circleMarker(s.c,{radius:mine?8:5,color:col,weight:3,fillOpacity:mine?.45:.15,opacity:mine?.65:.25}).addTo(layers).bindPopup(()=>pop(s));if(mine)bounds.push(s.c);continue}
+  if(T&&mine&&!dn)L.polyline(s.l,{color:col,weight:20,opacity:.14,lineCap:'round',interactive:false}).addTo(layers);
+  L.polyline(s.l,{color:col,weight:mine?(T?6:5):3,opacity:mine?(dn?.55:.6):.25,lineCap:'round',dashArray:dn?'1 9':null}).addTo(layers).bindPopup(()=>pop(s));
+  if(mine)s.l.forEach(l=>l.forEach(p=>bounds.push(p)));
+ }
+ return bounds;
+}
+// Mehr- und Einfamilienhäuser (ab Zoom 15/16)
+let HS=[],hl=L.layerGroup();fetch('houses.json').then(r=>r.ok?r.json():[]).then(j=>{HS=j;drawHouses()}).catch(()=>{});
+const mfhIcon=L.divIcon({className:'',html:'<div class="mfh">M</div>',iconSize:[16,16],iconAnchor:[8,8]});const HT=['Einfamilienhaus','Mehrfamilienhaus','Wohngebäude (Typ unbekannt)','Gewerbe / großes Gebäude'];
+function drawHouses(){hl.clearLayers();const cv=L.canvas({padding:.5});
+ for(const x of HS){if(T&&x[3]!==T)continue;const pop=`<b>${HT[x[2]]}</b>${x[5]?'<br><small>Typ geschätzt nach Gebäudegröße</small>':''}`;
+  const gc=T?null:COL[(x[3]-1)%COL.length];
+  if(x[2]===1)L.marker([x[0],x[1]],{icon:gc?L.divIcon({className:'',html:`<div class="mfh" style="background:${gc};border-color:#fff">M</div>`,iconSize:[16,16],iconAnchor:[8,8]}):mfhIcon,keyboard:false,zIndexOffset:500}).bindPopup(pop+(gc?' · Gebiet '+x[3]:'')).addTo(hl);
+  else L.circleMarker([x[0],x[1]],{renderer:cv,radius:x[2]===0?4.5:4,color:gc?'#fff':(x[2]===0?'#151416':'#8d8a85'),weight:gc?1.2:1.5,fillColor:gc||'#fff',fillOpacity:1}).bindPopup(pop+(gc?' · Gebiet '+x[3]:'')).addTo(hl)}
+ hvis()}
+function hvis(){const z=map.getZoom()>=(T?15:16);if(z&&!map.hasLayer(hl))hl.addTo(map);else if(!z&&map.hasLayer(hl))map.removeLayer(hl)}
+map.on('zoomend',hvis);
+function draw(){
+ T=route();const bounds=drawLayers();if(HS.length)drawHouses();
+ if(T!==lastT&&bounds.length)map.fitBounds(bounds,{padding:[30,30],paddingTopLeft:[20,90],paddingBottomRight:[20,T?170:220]});
+ lastT=T;
+ T?ui.innerHTML=terrUI():ui.innerHTML=overUI();
+ document.documentElement.style.setProperty('--c',T?COL[T-1]:'#2f5bd8');
+ bind();
+ if(T){startGPS();check()}
+}
+function toggle(i){const s=ST[i];if(!T||s.t!==T)return;const k=dkey(s);done.has(k)?done.delete(k):done.add(k);save();drawLayers();
+ const sh=document.getElementById('sh'),open=sh&&sh.classList.contains('on'),ul=sh&&sh.querySelector('ul'),sc=ul?ul.scrollTop:0,st=document.getElementById('st');
+ const keep=st?st.outerHTML:null;ui.innerHTML=terrUI();if(keep)document.getElementById('st').outerHTML=keep;bind();
+ const sh2=document.getElementById('sh');if(open){sh2.classList.add('on');sh2.querySelector('ul').scrollTop=sc}check()}
+map.on('popupopen',e=>{const b=e.popup.getElement().querySelector('.pbtn');if(b)b.onclick=()=>{toggle(+b.dataset.i);map.closePopup()}});
+const nav=s=>`https://www.google.com/maps/dir/?api=1&destination=${s.c[0]},${s.c[1]}&travelmode=walking`;
+const mineList=()=>ST.filter(s=>s.t===T).sort((a,b)=>(isDone(a)-isDone(b))||a.n.localeCompare(b.n,'de'));
+function terrUI(){
+ const m=mineList(),adr=m.reduce((x,s)=>x+s.a,0),dn=m.filter(isDone),da=dn.reduce((x,s)=>x+s.a,0),pct=adr?Math.round(da/adr*100):0;
+ return `<div class="bar"><div class="chip"><div class="dot">${T}</div><div style="min-width:0;flex:1"><b>Gebiet ${T} · Rietheim-Weilheim</b><span>${dn.length} von ${m.length} Straßen erledigt · ${pct} %</span><div class="pg"><div style="width:${pct}%"></div></div></div></div><button class="btn" id="lay">Satellit</button></div>
+ <div class="panel"><div class="status" id="st">Standort wird gesucht …<small>Bitte den Standortzugriff erlauben.</small></div>
+ <div class="row"><button class="btn dark" id="me">Wo bin ich?</button><button class="btn" id="ls">Meine Straßen (${m.length-dn.length} offen)</button></div></div>
+ <div class="sheet" id="sh"><header>Gebiet ${T}: ${dn.length} von ${m.length} erledigt<button class="btn" id="cl" style="box-shadow:none;min-height:40px">Schließen</button></header><ul>${m.map(s=>{const i=ST.indexOf(s),d=isDone(s);return `<li class="${d?'dn':''}"><input type="checkbox" class="ck" data-i="${i}" ${d?'checked':''} aria-label="${esc(s.n)} erledigt"><button class="s" data-i="${i}">${esc(s.n)}</button><small>${s.a} Adr.</small><a href="${nav(s)}">Hinlaufen</a></li>`}).join('')}</ul></div>`;
+}
+function overUI(){
+ const sums=Array(K).fill(0);ST.forEach(s=>sums[s.t-1]+=s.a);
+ return `<div class="bar"><div class="chip"><div style="min-width:0"><b>Rietheim-Weilheim · alle Gebiete</b><span>Gebiet antippen, um es zu öffnen</span></div></div><button class="btn" id="lay">Satellit</button></div>
+ <div class="over"><h1>Gebiet wählen</h1><div class="grid">${sums.map((a,i)=>`<a href="#${i+1}" style="border-color:${COL[i]}"><i style="background:${COL[i]}">${i+1}</i>Gebiet ${i+1}<small style="color:var(--mut);font-weight:400;margin-left:auto">${a}</small></a>`).join('')}</div></div>`;
+}
+function bind(){
+ const lay=document.getElementById('lay');
+ lay&&(lay.textContent=satOn?'Karte':'Satellit',lay.onclick=()=>{satOn=!satOn;if(satOn){map.removeLayer(osm);sat.addTo(map)}else{map.removeLayer(sat);osm.addTo(map)}lay.textContent=satOn?'Karte':'Satellit'});
+ const me=document.getElementById('me');me&&(me.onclick=()=>{if(pos)map.setView(pos,18);else startGPS(true)});
+ const sh=document.getElementById('sh');
+ const ls=document.getElementById('ls');ls&&(ls.onclick=()=>sh.classList.add('on'));
+ const cl=document.getElementById('cl');cl&&(cl.onclick=()=>sh.classList.remove('on'));
+ sh&&sh.addEventListener('change',e=>{const c=e.target.closest('input.ck');if(c)toggle(+c.dataset.i)});
+ sh&&sh.addEventListener('click',e=>{const b=e.target.closest('button.s');if(!b)return;const s=ST[+b.dataset.i];sh.classList.remove('on');const bb=L.latLngBounds(s.l.flat().length?s.l.flat():[s.c]);map.fitBounds(bb,{maxZoom:18,padding:[60,60]});});
+}
+
+// GPS
+let watch=null,pos=null,meMk=null,acc=null,first=true;
+function startGPS(center){
+ if(!('geolocation' in navigator)){setStatus('out','Standort nicht verfügbar','Dieses Handy oder dieser Browser gibt keinen Standort frei.');return}
+ if(watch!==null){if(center&&pos)map.setView(pos,18);return}
+ watch=navigator.geolocation.watchPosition(p=>{
+  pos=[p.coords.latitude,p.coords.longitude];
+  if(!meMk){meMk=L.marker(pos,{icon:L.divIcon({className:'',html:'<div class="me"></div>',iconSize:[20,20],iconAnchor:[10,10]}),interactive:false,zIndexOffset:1000}).addTo(map);acc=L.circle(pos,{radius:p.coords.accuracy,color:'#1a73e8',weight:1,fillOpacity:.1,interactive:false}).addTo(map)}
+  else{meMk.setLatLng(pos);acc.setLatLng(pos).setRadius(p.coords.accuracy)}
+  if(first&&center)map.setView(pos,18);first=false;
+  check();
+ },err=>{watch=null;setStatus('out','Kein Standort',err.code===1?'Standortzugriff wurde abgelehnt. In den Browser-Einstellungen für diese Seite erlauben.':'Standort konnte nicht ermittelt werden. Draußen klappt es meist besser.')},{enableHighAccuracy:true,maximumAge:5000,timeout:20000});
+}
+function segDist(p,a,b){const kx=Math.cos(p[0]*Math.PI/180)*111320,ky=110540;const ax=(a[1]-p[1])*kx,ay=(a[0]-p[0])*ky,bx=(b[1]-p[1])*kx,by=(b[0]-p[0])*ky;const dx=bx-ax,dy=by-ay,l=dx*dx+dy*dy;let t=l?-(ax*dx+ay*dy)/l:0;t=Math.max(0,Math.min(1,t));return Math.hypot(ax+t*dx,ay+t*dy)}
+function nearest(filter){let best=null,bd=1e9;for(const s of ST){if(filter&&!filter(s))continue;for(const l of s.l)for(let i=1;i<l.length;i++){const d=segDist(pos,l[i-1],l[i]);if(d<bd){bd=d;best=s}}if(!s.l.length){const d=segDist(pos,s.c,s.c);if(d<bd){bd=d;best=s}}}return[best,bd]}
+function check(){
+ if(!T||!pos)return;
+ const [s,d]=nearest();
+ if(s&&d<45&&s.t===T){setStatus('in',`Du bist richtig: ${s.n}`,isDone(s)?'Diese Straße ist schon abgehakt.':`Gebiet ${T} · ${s.a} Adressen · noch offen`);return}
+ const [m,dm]=nearest(x=>x.t===T);
+ const where=s&&d<45?`Du bist in ${s.n} (Gebiet ${s.t})`:'Du bist außerhalb deines Gebiets';
+ setStatus('out',where,m?`Nächste Straße von dir: ${m.n}, ca. ${dm<1000?Math.round(dm/10)*10+' m':(dm/1000).toFixed(1).replace('.',',')+' km'}`:'');
+}
+function setStatus(c,t,sm){const el=document.getElementById('st');if(!el)return;el.className='status '+c;el.innerHTML=`${esc(t)}<small>${esc(sm)}</small>`}
+
+window.addEventListener('hashchange',()=>{draw();check()});
+draw();
+}
+</script>
+</body>
+</html>
