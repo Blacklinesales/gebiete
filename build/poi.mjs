@@ -43,7 +43,7 @@ nwr(around.p:60)["addr:housenumber"];out center tags;`;
   for (const el of els) {
     const tg = el.tags || {}, p = pos(el); if (!p) continue;
     if (tg.amenity === 'parking') park.push({ p, tg });
-    else if (tg.shop === 'bakery' || tg.shop === 'pastry' || tg.shop === 'supermarket' || tg.amenity === 'cafe') P.push({ p, tg, id: el.type + el.id });
+    else if (tg.shop === 'supermarket' || ((tg.shop === 'bakery' || tg.shop === 'pastry' || (tg.amenity === 'cafe' && (/bakery/i.test(tg.cuisine || '') || /b[äa]ck|konditor/i.test(tg.name || '')))) && !/shisha|schokolad|klinik|krankenhaus|tankstelle|aral|shell/i.test((tg.name || '') + ' ' + (tg.cuisine || '')))) P.push({ p, tg, id: el.type + el.id });
     if (tg['addr:housenumber'] && tg['addr:street']) adr.push({ p, tg });
   }
   const seen = new Set();
