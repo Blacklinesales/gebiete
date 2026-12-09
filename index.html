@@ -95,8 +95,9 @@ let HS=[],hl=L.layerGroup();fetch('houses.json').then(r=>r.ok?r.json():[]).then(
 const mfhIcon=L.divIcon({className:'',html:'<div class="mfh">M</div>',iconSize:[16,16],iconAnchor:[8,8]});const HT=['Einfamilienhaus','Mehrfamilienhaus','Wohngebäude (Typ unbekannt)','Gewerbe / großes Gebäude'];
 function drawHouses(){hl.clearLayers();const cv=L.canvas({padding:.5});
  for(const x of HS){if(T&&x[3]!==T)continue;const pop=`<b>${HT[x[2]]}</b>${x[5]?'<br><small>Typ geschätzt nach Gebäudegröße</small>':''}`;
-  if(x[2]===1)L.marker([x[0],x[1]],{icon:mfhIcon,keyboard:false,zIndexOffset:500}).bindPopup(pop).addTo(hl);
-  else if(T)L.circleMarker([x[0],x[1]],{renderer:cv,radius:x[2]===0?4:3.5,color:x[2]===0?'#151416':'#8d8a85',weight:1.5,fillColor:'#fff',fillOpacity:1}).bindPopup(pop).addTo(hl)}
+  const gc=T?null:COL[(x[3]-1)%COL.length];
+  if(x[2]===1)L.marker([x[0],x[1]],{icon:gc?L.divIcon({className:'',html:`<div class="mfh" style="background:${gc};border-color:#fff">M</div>`,iconSize:[16,16],iconAnchor:[8,8]}):mfhIcon,keyboard:false,zIndexOffset:500}).bindPopup(pop+(gc?' · Gebiet '+x[3]:'')).addTo(hl);
+  else L.circleMarker([x[0],x[1]],{renderer:cv,radius:x[2]===0?4.5:4,color:gc?'#fff':(x[2]===0?'#151416':'#8d8a85'),weight:gc?1.2:1.5,fillColor:gc||'#fff',fillOpacity:1}).bindPopup(pop+(gc?' · Gebiet '+x[3]:'')).addTo(hl)}
  hvis()}
 function hvis(){const z=map.getZoom()>=(T?15:16);if(z&&!map.hasLayer(hl))hl.addTo(map);else if(!z&&map.hasLayer(hl))map.removeLayer(hl)}
 map.on('zoomend',hvis);

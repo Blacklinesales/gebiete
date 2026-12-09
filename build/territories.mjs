@@ -38,8 +38,8 @@ function pairsWithin(pts, r, cb) {
 }
 
 function run(dir) {
-  const ST = JSON.parse(fs.readFileSync(`${dir}/data.json`, 'utf8'));
-  const H = JSON.parse(fs.readFileSync(`${dir}/houses.json`, 'utf8'));
+  const ST = JSON.parse(fs.readFileSync(`${process.env.IN || "."}/${dir}/data.json`, 'utf8'));
+  const H = JSON.parse(fs.readFileSync(`${process.env.IN || "."}/${dir}/houses.json`, 'utf8'));
   if (ST.some(u => u.we === undefined)) { const hw = ST.map(() => 0), hc = ST.map(() => 0); H.forEach(h => { hw[h[4]] += h[6]; hc[h[4]]++; }); ST.forEach((u, i) => u.we = hw[i] + Math.max(0, u.a - hc[i])); }
   const lat0 = ST.reduce((s, u) => s + u.c[0], 0) / ST.length;
   const kx = Math.cos(lat0 * Math.PI / 180) * 111320, ky = 110540;
@@ -202,48 +202,79 @@ function run(dir) {
       }
       if (!moved) break;
     }
-    // Grenzen zwischen den Häusern ziehen: jedes Haus gehört zum nächsten Gebietskern
-    // (gewichtete Voronoi-Zellen mit Ausgleich der Wohneinheiten). Die Flächen überschneiden sich so nicht.
-    const HH = [];
-    for (const k of members) { const pt = parts[k]; pt.H.forEach(i => HH.push({ i, p: hp[i], w: H[i][6], k })); if (pt.extra || !pt.H.length) HH.push({ i: -1, p: XY(...pt.c), w: pt.extra || Math.max(1, pt.we), k }); }
+    // Straßenabschnitte von ca. 80 m (beide Straßenseiten zusammen) sind die kleinste Einheit.
+    // Jeder Abschnitt geht als Ganzes an den nächsten Gebietskern (gewichtete Voronoi-Zellen mit Ausgleich).
+    // So kann eine Grenze nur quer über eine Straße laufen, nie an ihr entlang.
+    const CH = 80, items = [];
+    for (const k of members) {
+      const pt = parts[k];
+      const lines = pt.l.map(line => { const d = []; let cum = 0; for (let i = 0; i < line.length; i++) { const q = XY(...line[i]); if (i) { const o = d[d.length - 1]; const L = Math.hypot(q.x - o.x, q.y - o.y), st = Math.max(1, Math.ceil(L / 8)); for (let t = 1; t <= st; t++) { cum = o.c + L * t / st; d.push({ x: o.x + (q.x - o.x) * t / st, y: o.y + (q.y - o.y) * t / st, c: cum }); } } else d.push({ x: q.x, y: q.y, c: 0 }); } return d; }).filter(d => d.length >= 2);
+      const chunkOf = (li, c) => { const L = lines[li][lines[li].length - 1].c, n = Math.max(1, Math.round(L / CH)); return li + ':' + Math.min(n - 1, Math.floor(c / (L / n))); };
+      const mine = new Map(); const get = key => mine.get(key) || mine.set(key, { k, key, H: [], extra: 0, runs: [], pts: [] }).get(key);
+      if (!lines.length) { const it = get('x'); it.H = [...pt.H]; it.extra = pt.extra; it.pts = [XY(...pt.c)]; }
+      else {
+        for (const i of pt.H) { let bl = 0, bc = 0, bd = Infinity; lines.forEach((d, li) => { for (const q of d) { const dd = (q.x - hp[i].x) ** 2 + (q.y - hp[i].y) ** 2; if (dd < bd) { bd = dd; bl = li; bc = q.c; } } }); get(chunkOf(bl, bc)).H.push(i); }
+        lines.forEach((d, li) => { let cur = null, buf = []; for (const q of d) { const key = chunkOf(li, q.c); if (key !== cur) { const last = buf[buf.length - 1]; if (cur && buf.length >= 2) get(cur).runs.push(buf); buf = last ? [last] : []; cur = key; } buf.push(q); get(key).pts.push(q); } if (cur && buf.length >= 2) get(cur).runs.push(buf); });
+        if (pt.extra) [...mine.values()].sort((x, y) => y.H.length - x.H.length)[0].extra = pt.extra;
+      }
+      for (const it of mine.values()) {
+        it.w = it.H.reduce((t, i) => t + H[i][6], 0) + it.extra;
+        let sw = 0, sx = 0, sy = 0; it.H.forEach(i => { sw += H[i][6]; sx += hp[i].x * H[i][6]; sy += hp[i].y * H[i][6]; });
+        if (!sw) { it.pts.forEach(q => { sw++; sx += q.x; sy += q.y; }); }
+        it.p = { x: sx / sw, y: sy / sw }; items.push(it);
+      }
+    }
     const C = Array.from({ length: Kc }, (_, d) => ({ x: D[d].S[1] / D[d].S[0], y: D[d].S[2] / D[d].S[0] }));
-    const B = new Array(Kc).fill(0), asg = new Array(HH.length).fill(0), tgt = Wc / Kc;
-    const assign = () => { const load = new Array(Kc).fill(0); let md = 0; HH.forEach((h, j) => { let bd = Infinity, bk = 0; for (let d = 0; d < Kc; d++) { const v = (h.p.x - C[d].x) ** 2 + (h.p.y - C[d].y) ** 2 - B[d]; if (v < bd) { bd = v; bk = d; } } asg[j] = bk; load[bk] += h.w; md += (h.p.x - C[bk].x) ** 2 + (h.p.y - C[bk].y) ** 2; }); return { load, md: md / HH.length }; };
-    for (let it = 0; it < 400; it++) {
+    const B = new Array(Kc).fill(0), asg = new Array(items.length).fill(0), tgt = Wc / Kc;
+    const assign = () => { const load = new Array(Kc).fill(0); let md = 0, mw = 0; items.forEach((h, j) => { let bd = Infinity, bk = 0; for (let d = 0; d < Kc; d++) { const v = (h.p.x - C[d].x) ** 2 + (h.p.y - C[d].y) ** 2 - B[d]; if (v < bd) { bd = v; bk = d; } } asg[j] = bk; load[bk] += h.w; md += ((h.p.x - C[bk].x) ** 2 + (h.p.y - C[bk].y) ** 2) * h.w; mw += h.w; }); return { load, md: md / (mw || 1) }; };
+    let bestDev = Infinity, bestAsg = null;
+    for (let it = 0; it < 600; it++) {
       const { load, md } = assign();
       const dev = Math.max(...load.map(l => Math.abs(l - tgt) / tgt));
-      if (it > 150 && dev < 0.04) break;
-      const step = md * (it < 150 ? 0.25 : 0.1);
+      if (it > 150 && dev < bestDev) { bestDev = dev; bestAsg = [...asg]; }
+      if (it > 150 && dev < 0.05) break;
+      const step = md * (it < 150 ? 0.25 : 0.08);
       for (let d = 0; d < Kc; d++) B[d] += step * (tgt - load[d]) / tgt;
-      if (it % 8 === 7 && it < 150) { const sx = new Array(Kc).fill(0), sy = new Array(Kc).fill(0), sw = new Array(Kc).fill(0); HH.forEach((h, j) => { const d = asg[j]; sx[d] += h.p.x * h.w; sy[d] += h.p.y * h.w; sw[d] += h.w; }); for (let d = 0; d < Kc; d++) if (sw[d]) { C[d].x = sx[d] / sw[d]; C[d].y = sy[d] / sw[d]; } }
+      if (it % 8 === 7 && it < 150) { const sx = new Array(Kc).fill(0), sy = new Array(Kc).fill(0), sw = new Array(Kc).fill(0); items.forEach((h, j) => { const d = asg[j], w = h.w || 0.1; sx[d] += h.p.x * w; sy[d] += h.p.y * w; sw[d] += w; }); for (let d = 0; d < Kc; d++) if (sw[d]) { C[d].x = sx[d] / sw[d]; C[d].y = sy[d] / sw[d]; } }
     }
-    assign();
-    // Straßenstücke je Gebiet; winzige Reststücke (bis 2 Häuser) bleiben bei der Mehrheit der Straße
-    const byPart = new Map(); HH.forEach((h, j) => { (byPart.get(h.k) || byPart.set(h.k, []).get(h.k)).push(j); });
-    for (const [k, js] of byPart) {
-      const grp = new Map(); js.forEach(j => { (grp.get(asg[j]) || grp.set(asg[j], []).get(asg[j])).push(j); });
-      if (grp.size > 1) { const maj = [...grp.entries()].sort((a, b) => b[1].reduce((s, j) => s + HH[j].w, 0) - a[1].reduce((s, j) => s + HH[j].w, 0))[0][0]; for (const [d, g] of grp) if (d !== maj && g.length <= 2 && g.reduce((s, j) => s + HH[j].w, 0) <= 6) { g.forEach(j => asg[j] = maj); } }
-      const grp2 = new Map(); js.forEach(j => { (grp2.get(asg[j]) || grp2.set(asg[j], []).get(asg[j])).push(j); });
-      if (grp2.size === 1) { own[k] = K + [...grp2.keys()][0]; continue; }
-      const pt = parts[k]; pt.gone = true;
-      const hj = js.filter(j => HH[j].i >= 0);
-      const nearest = q => { let b = -1, bd = Infinity; for (const j of hj) { const d = (HH[j].p.x - q.x) ** 2 + (HH[j].p.y - q.y) ** 2; if (d < bd) { bd = d; b = j; } } return b < 0 ? -1 : asg[b]; };
-      const runs = new Map();
-      for (const line of pt.l) {
-        const dense = []; for (let i = 0; i < line.length; i++) { const q = XY(...line[i]); if (i) { const o = dense[dense.length - 1]; const L = Math.hypot(q.x - o.x, q.y - o.y), st = Math.ceil(L / 15); for (let t = 1; t < st; t++) dense.push({ x: o.x + (q.x - o.x) * t / st, y: o.y + (q.y - o.y) * t / st }); } dense.push(q); }
-        let cur = -2, buf = [];
-        const flush = () => { if (cur >= 0 && buf.length >= 2) (runs.get(cur) || runs.set(cur, []).get(cur)).push(buf); buf = []; };
-        for (const q of dense) { const d = nearest(q); if (d !== cur) { const last = buf[buf.length - 1]; flush(); cur = d; if (last) buf.push(last); } buf.push(q); }
-        flush();
+    if (bestAsg) bestAsg.forEach((v, j) => asg[j] = v);
+    // Glätten: ein Abschnitt, dessen Häuser überwiegend an Häuser eines anderen Gebiets grenzen, wechselt dorthin
+    {
+      const hpts = []; items.forEach((it, j) => { it.H.forEach(i => hpts.push({ x: hp[i].x, y: hp[i].y, j })); if (!it.H.length) it.pts.filter((_, q) => q % 3 === 0).forEach(q => hpts.push({ x: q.x, y: q.y, j })); });
+      const nbr = items.map(() => new Map());
+      pairsWithin(hpts, 40, (a, b, d) => { const ja = hpts[a].j, jb = hpts[b].j; if (ja === jb) return; const w = 1 / (1 + d / 15); nbr[ja].set(jb, (nbr[ja].get(jb) || 0) + w); nbr[jb].set(ja, (nbr[jb].get(ja) || 0) + w); });
+      // parallel dicht nebeneinander laufende Straßenlinien (bis 8 m) gehören fest zusammen
+      const lpts = []; items.forEach((it, j) => it.pts.forEach(q => lpts.push({ x: q.x, y: q.y, j })));
+      pairsWithin(lpts, 8, (a, b) => { const ja = lpts[a].j, jb = lpts[b].j; if (ja === jb) return; nbr[ja].set(jb, (nbr[ja].get(jb) || 0) + 2); nbr[jb].set(ja, (nbr[jb].get(ja) || 0) + 2); });
+      const load = new Array(Kc).fill(0); items.forEach((it, j) => load[asg[j]] += it.w);
+      const lo2 = tgt * 0.85, hi2 = tgt * 1.15;
+      for (let pass = 0; pass < 30; pass++) {
+        let moved = 0;
+        items.forEach((it, j) => {
+          const a = asg[j], c = new Map(); for (const [jb, w] of nbr[j]) c.set(asg[jb], (c.get(asg[jb]) || 0) + w);
+          const own0 = c.get(a) || 0; let bd = -1, bw = own0 * 1.3;
+          for (const [d, w] of c) if (d !== a && w > bw) { bw = w; bd = d; }
+          if (bd < 0) return;
+          const okBal = it.w === 0 || ((load[a] - it.w >= lo2 || load[a] - it.w >= load[bd] + it.w) && (load[bd] + it.w <= hi2 || load[bd] + it.w <= load[a] - it.w));
+          if (!okBal) return;
+          asg[j] = bd; load[a] -= it.w; load[bd] += it.w; moved++;
+        });
+        if (!moved) break;
       }
-      const totH = hj.length || 1;
-      for (const [d, g] of grp2) {
-        const hs2 = g.filter(j => HH[j].i >= 0).map(j => HH[j].i), ex = g.filter(j => HH[j].i < 0).reduce((s, j) => s + HH[j].w, 0);
-        const we = g.reduce((s, j) => s + HH[j].w, 0);
-        let s0 = 0, sx = 0, sy = 0, s2 = 0; g.forEach(j => { const h = HH[j]; s0 += h.w; sx += h.p.x * h.w; sy += h.p.y * h.w; s2 += (h.p.x ** 2 + h.p.y ** 2) * h.w; });
-        parts.push({ n: pt.n, a: Math.max(1, Math.round((pt.a - pt.extra) * hs2.length / totH)) + (ex ? pt.extra : 0), we, c: LL({ x: sx / s0, y: sy / s0 }), l: (runs.get(d) || []).map(r => simplify(r).map(LL)), H: hs2, extra: ex ? pt.extra : 0, S: [s0, sx, sy, s2], w: we });
-        own.push(K + d);
-      }
+    }
+    // neue Straßenstücke je Gebiet bilden
+    const byPart = new Map(); items.forEach((it, j) => { const key = it.k + '|' + asg[j]; (byPart.get(key) || byPart.set(key, []).get(key)).push(it); });
+    const splitParts = new Set(); { const cnt = new Map(); for (const key of byPart.keys()) { const k = +key.split('|')[0]; cnt.set(k, (cnt.get(k) || 0) + 1); } for (const [k, c] of cnt) if (c > 1) splitParts.add(k); }
+    for (const [key, its] of byPart) {
+      const [k, d] = key.split('|').map(Number); const pt = parts[k];
+      if (!splitParts.has(k)) { own[k] = K + d; continue; }
+      pt.gone = true;
+      const hs2 = its.flatMap(it => it.H), ex = its.reduce((t, it) => t + it.extra, 0), we = its.reduce((t, it) => t + it.w, 0);
+      const totH = pt.H.length || 1;
+      let s0 = 0, sx = 0, sy = 0, s2 = 0; hs2.forEach(i => { const w = H[i][6]; s0 += w; sx += hp[i].x * w; sy += hp[i].y * w; s2 += (hp[i].x ** 2 + hp[i].y ** 2) * w; });
+      if (!s0) { its.forEach(it => { s0 += 1; sx += it.p.x; sy += it.p.y; s2 += it.p.x ** 2 + it.p.y ** 2; }); }
+      parts.push({ n: pt.n, a: hs2.length ? Math.max(1, Math.round((pt.a - pt.extra) * hs2.length / totH)) + ex : (ex || 0), we, c: LL({ x: sx / s0, y: sy / s0 }), l: its.flatMap(it => it.runs).map(r => simplify(r).map(LL)), H: hs2, extra: ex, S: [s0, sx, sy, s2], w: we });
+      own.push(K + d);
     }
     K += Kc;
   }

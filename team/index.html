@@ -253,11 +253,12 @@ const houseCache={};
 async function houseData(k){if(!houseCache[k]){try{const r=await fetch(TOWNS[k].path.replace('data.json','houses.json')+'?v='+(window.DATA_V||''));houseCache[k]=r.ok?await r.json():[]}catch(e){houseCache[k]=[]}}return houseCache[k]}
 const HTYP=['Einfamilienhaus','Mehrfamilienhaus','Wohngebäude (Typ unbekannt)','Gewerbe / großes Gebäude'];
 const mfhIcon=L.divIcon({className:'',html:'<div class="mfh">M</div>',iconSize:[16,16],iconAnchor:[8,8]});
-function houseLayer(map,list,{minZoom=16,onlyMfh=false}={}){
- const cv=L.canvas({padding:.5}),grp=L.layerGroup();
- for(const x of list){const pop=`<b>${HTYP[x[2]]}</b>${x[5]?'<br><small>Typ geschätzt nach Gebäudegröße</small>':''}`;
-  if(x[2]===1)L.marker([x[0],x[1]],{icon:mfhIcon,keyboard:false,zIndexOffset:500}).bindPopup(pop).addTo(grp);
-  else if(!onlyMfh)L.circleMarker([x[0],x[1]],{renderer:cv,radius:x[2]===0?4:3.5,color:x[2]===0?'#151416':'#8d8a85',weight:1.5,fillColor:'#fff',fillOpacity:1}).bindPopup(pop).addTo(grp)}
+function houseLayer(map,list,{minZoom=16,onlyMfh=false,col=null}={}){
+ const cv=L.canvas({padding:.5}),grp=L.layerGroup(),icons={};
+ const mIcon=c=>c?(icons[c]||(icons[c]=L.divIcon({className:'',html:`<div class="mfh" style="background:${c};border-color:#fff">M</div>`,iconSize:[16,16],iconAnchor:[8,8]}))):mfhIcon;
+ for(const x of list){const c=col?col(x):null;const pop=`<b>${HTYP[x[2]]}</b>${col?` · Gebiet ${x[3]}`:''}${x[5]?'<br><small>Typ geschätzt nach Gebäudegröße</small>':''}`;
+  if(x[2]===1)L.marker([x[0],x[1]],{icon:mIcon(c),keyboard:false,zIndexOffset:500}).bindPopup(pop).addTo(grp);
+  else if(!onlyMfh)L.circleMarker([x[0],x[1]],{renderer:cv,radius:x[2]===0?4.5:4,color:c?'#fff':(x[2]===0?'#151416':'#8d8a85'),weight:c?1.2:1.5,fillColor:c||'#fff',fillOpacity:1}).bindPopup(pop).addTo(grp)}
  const upd=()=>{if(map.getZoom()>=minZoom){if(!map.hasLayer(grp))grp.addTo(map)}else if(map.hasLayer(grp))map.removeLayer(grp)};
  map.on('zoomend',upd);upd();return grp}
 async function townData(k){if(!townCache[k]){const r=await fetch(TOWNS[k].path+'?v='+(window.DATA_V||''));townCache[k]=await r.json()}return townCache[k]}
@@ -409,7 +410,7 @@ async function gebTab(){
   if(sw)L.marker([sx/sw,sy/sw],{icon:L.divIcon({className:'',html:`<div class="glabel" style="background:${colOf(x.g)}">${x.g}</div>`,iconSize:[30,30],iconAnchor:[15,15]})}).addTo(map).bindPopup(()=>pop(x));
  }
  if(bounds.length)map.fitBounds(bounds,{padding:[20,20]});
- houseLayer(map,HS,{minZoom:16});
+ houseLayer(map,HS,{minZoom:16,col:x=>colOf(x[3])});
  map.on('popupopen',e=>{const b=e.popup.getElement().querySelector('[data-open]');if(b)b.onclick=()=>openMap(t,+b.dataset.open,()=>tlHome('geb'))});
  tm.querySelector('table').onclick=e=>{const r=e.target.closest('tr[data-g]');if(!r)return;tm.querySelectorAll('tr.gsel').forEach(x=>x.classList.remove('gsel'));r.classList.add('gsel');const ps=gb[r.dataset.g];if(ps&&ps.length){map.fitBounds(ps,{padding:[30,30],maxZoom:17});document.getElementById('gmap').scrollIntoView({behavior:'smooth',block:'center'})}};
 }
