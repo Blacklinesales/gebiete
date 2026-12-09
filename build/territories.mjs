@@ -21,7 +21,7 @@ const P = {
   SMALL: 300, SMALL_GAP: 400, TINY: 40, // kleiner Ortsteil (<300 WE) bis 400 m entfernt wird angehängt
   TARGET: 600, TOL: 0.15,
 };
-const dirs = ['.', 'loechgau', 'sinsheim', 'neuenstadt', 'eberstadt', 'oedheim', 'neudenau', 'gundelsheim', 'hassmersheim'];
+const dirs = process.env.ONLY ? process.env.ONLY.split(',') : ['.', 'loechgau', 'sinsheim', 'neuenstadt', 'eberstadt', 'oedheim', 'neudenau', 'gundelsheim', 'hassmersheim'];
 const write = process.argv[2] === 'write';
 
 function UF(n) { const p = Array.from({ length: n }, (_, i) => i); const f = x => { while (p[x] !== x) { p[x] = p[p[x]]; x = p[x]; } return x; }; return { f, u: (a, b) => { a = f(a); b = f(b); if (a !== b) p[a] = b; return a !== b; } }; }
@@ -40,6 +40,7 @@ function pairsWithin(pts, r, cb) {
 function run(dir) {
   const ST = JSON.parse(fs.readFileSync(`${dir}/data.json`, 'utf8'));
   const H = JSON.parse(fs.readFileSync(`${dir}/houses.json`, 'utf8'));
+  if (ST.some(u => u.we === undefined)) { const hw = ST.map(() => 0), hc = ST.map(() => 0); H.forEach(h => { hw[h[4]] += h[6]; hc[h[4]]++; }); ST.forEach((u, i) => u.we = hw[i] + Math.max(0, u.a - hc[i])); }
   const lat0 = ST.reduce((s, u) => s + u.c[0], 0) / ST.length;
   const kx = Math.cos(lat0 * Math.PI / 180) * 111320, ky = 110540;
   const XY = (la, lo) => ({ x: lo * kx, y: -la * ky });
