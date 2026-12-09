@@ -6,5 +6,14 @@
   {"slug": "neudenau", "name": "Neudenau", "plz": "74861"},
   {"slug": "gundelsheim", "name": "Gundelsheim", "plz": "74831"},
   {"slug": "hassmersheim", "name": "Haßmersheim", "plz": "74855"},
-  {"slug": "badschoenborn", "name": "Bad Schönborn", "plz": "76669"}
+  {"slug": "badschoenborn", "name": "Bad Schönborn", "plz": "76669"},
+  {"slug": "villingenschwenningen", "name": "Villingen-Schwenningen", "plz": "78048,78050,78052,78054,78056"},
+  {"slug": "singen", "name": "Singen", "plz": "78224"},
+  {"slug": "spaichingen", "name": "Spaichingen", "plz": "78549"},
+  {"slug": "fridingen", "name": "Fridingen an der Donau", "plz": "78567"},
+  {"slug": "rietheimweilheim", "name": "Rietheim-Weilheim", "plz": "78604"},
+  {"slug": "frittlingen", "name": "Frittlingen", "plz": "78665"},
+  {"slug": "wehingen", "name": "Wehingen", "plz": "78564"},
+  {"slug": "gosheim", "name": "Gosheim", "plz": "78559"},
+  {"slug": "wellendingen", "name": "Wellendingen", "plz": "78669"}
 ]

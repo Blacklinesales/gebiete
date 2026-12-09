@@ -24,9 +24,10 @@ async function getJSON(url, opt = {}, tries = 3) {
 }
 
 async function bbox(t) {
-  const q = new URLSearchParams({ city: t.name, postalcode: t.plz, country: 'Germany', format: 'jsonv2', limit: '1' });
+  const multi = String(t.plz).includes(',');
+  const q = multi ? new URLSearchParams({ city: t.name, country: 'Germany', format: 'jsonv2', limit: '1' }) : new URLSearchParams({ city: t.name, postalcode: t.plz, country: 'Germany', format: 'jsonv2', limit: '1' });
   let j = await getJSON('https://nominatim.openstreetmap.org/search?' + q);
-  if (!j || !j.length) j = await getJSON('https://nominatim.openstreetmap.org/search?' + new URLSearchParams({ q: `${t.plz} ${t.name}`, format: 'jsonv2', limit: '1' }));
+  if (!j || !j.length) j = await getJSON('https://nominatim.openstreetmap.org/search?' + new URLSearchParams({ q: `${String(t.plz).split(',')[0]} ${t.name}`, format: 'jsonv2', limit: '1' }));
   if (!j || !j.length) throw new Error('Ort nicht gefunden: ' + t.name);
   const [s, n, w, e] = j[0].boundingbox.map(Number);
   const pad = 0.01;
@@ -77,7 +78,7 @@ function build(t, els) {
     const tg = e.tags || {};
     if (!tg['addr:street'] || !tg['addr:housenumber']) continue;
     const key = e.type + e.id; if (seen.has(key)) continue; seen.add(key);
-    if (!(tg['addr:postcode'] === t.plz || (!tg['addr:postcode'] && city.test(tg['addr:city'] || '')))) continue;
+    if (!(String(t.plz).split(',').includes(tg['addr:postcode']) || (!tg['addr:postcode'] && city.test(tg['addr:city'] || '')))) continue;
     const p = e.lat ? [e.lat, e.lon] : e.center ? [e.center.lat, e.center.lon] : null; if (!p) continue;
     A.push({ s: tg['addr:street'], sub: tg['addr:suburb'] || '', p, hn: tg['addr:housenumber'] });
   }

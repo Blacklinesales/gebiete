@@ -69,7 +69,7 @@ node["addr:housenumber"]["addr:street"]; out;`); } catch (x) { console.log('  Ov
   await sleep(3000);
   const lat0 = (s + n) / 2, kx = Math.cos(lat0 * Math.PI / 180) * 111320, ky = 110540;
   const P = (la, lo) => [la * ky, lo * kx];
-  const inTown = tg => tg['addr:postcode'] === t.plz || (!tg['addr:postcode'] && new RegExp(t.name.split(' ')[0], 'i').test(tg['addr:city'] || ''));
+  const inTown = tg => String(t.plz).split(',').includes(tg['addr:postcode']) || (!tg['addr:postcode'] && new RegExp(t.name.split(' ')[0], 'i').test(tg['addr:city'] || ''));
   // Gebäude
   const B = [];
   for (const el of els) {
