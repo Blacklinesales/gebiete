@@ -72,12 +72,14 @@ function run(dir) {
   }
 
   // ---------- 2. Straßen in Abschnitte ----------
+  const KAL = H.some(h => h[5] >= 4);
   const byUnit = ST.map(() => []); H.forEach((h, i) => { if (!drop.has(i)) byUnit[h[4]].push(i); });
   const cntAll = ST.map(() => 0); H.forEach(h => cntAll[h[4]]++);
   const parts = [];
   let droppedUnits = 0;
   ST.forEach((s, u) => {
-    const hs = byUnit[u], extra = Math.max(0, s.a - cntAll[u]);
+    // Bei Zensus-abgeglichenen Daten sind alle Wohnungen schon in den Gebäuden enthalten
+    const hs = byUnit[u], extra = (KAL && cntAll[u]) ? 0 : Math.max(0, s.a - cntAll[u]);
     if (!hs.length) {
       if (cntAll[u] > 0) { droppedUnits++; return; } // alle Häuser abgelegen
       parts.push({ n: s.n, a: s.a, we: s.we, c: s.c, l: s.l, H: [], extra: s.a, pc: [XY(...s.c)] }); return;
@@ -123,7 +125,8 @@ function run(dir) {
     const big = segs.reduce((b, g, k) => g.length > segs[b].length ? k : b, 0);
     segs.forEach((g, k) => {
       const we = g.reduce((t, i) => t + H[i][6], 0) + (k === big ? extra : 0);
-      const cx = g.reduce((t, i) => t + hp[i].x * H[i][6], 0) / g.reduce((t, i) => t + H[i][6], 0), cy = g.reduce((t, i) => t + hp[i].y * H[i][6], 0) / g.reduce((t, i) => t + H[i][6], 0);
+      const wt = i => H[i][6] || 0.01; // Gebäude ohne Wohnung zählen nur für die Lage
+      const cx = g.reduce((t, i) => t + hp[i].x * wt(i), 0) / g.reduce((t, i) => t + wt(i), 0), cy = g.reduce((t, i) => t + hp[i].y * wt(i), 0) / g.reduce((t, i) => t + wt(i), 0);
       const l = runs[k].map(r => simplify(r).map(LL));
       parts.push({ n: s.n, a: Math.max(1, Math.round((s.a - extra) * g.length / cntAll[u])) + (k === big ? extra : 0), we, c: LL({ x: cx, y: cy }), l, H: g, extra: k === big ? extra : 0, pc: [...g.map(i => hp[i]), ...runs[k].flat()] });
     });

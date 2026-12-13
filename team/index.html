@@ -274,14 +274,14 @@ async function beraterHome(){
 const townCache={};
 const houseCache={};
 async function houseData(k){if(!houseCache[k]){try{const r=await fetch(TOWNS[k].path.replace('data.json','houses.json')+'?v='+(window.DATA_V||''));houseCache[k]=r.ok?await r.json():[]}catch(e){houseCache[k]=[]}}return houseCache[k]}
-const HTYP=['Einfamilienhaus','Mehrfamilienhaus','Wohngebäude (Typ unbekannt)','Gewerbe / großes Gebäude'];
+const HTYP=['Einfamilienhaus','Mehrfamilienhaus','Wohngebäude (Typ unbekannt)','Kein Wohnhaus (Gewerbe, Scheune)'];
 const mfhIcon=L.divIcon({className:'',html:'<div class="mfh">M</div>',iconSize:[16,16],iconAnchor:[8,8]});
 function houseLayer(map,list,{minZoom=16,onlyMfh=false,col=null}={}){
  const cv=L.canvas({padding:.5}),grp=L.layerGroup(),icons={};
  const mIcon=c=>c?(icons[c]||(icons[c]=L.divIcon({className:'',html:`<div class="mfh" style="background:${c};border-color:#fff">M</div>`,iconSize:[16,16],iconAnchor:[8,8]}))):mfhIcon;
- for(const x of list){const c=col?col(x):null;const pop=`<b>${HTYP[x[2]]}</b>${col?` · Gebiet ${x[3]}`:''}${x[5]?'<br><small>Typ geschätzt nach Gebäudegröße</small>':''}`;
+ for(const x of list){const c=col&&x[2]!==3?col(x):null;const pop=`<b>${HTYP[x[2]]}</b>${col?` · Gebiet ${x[3]}`:''}${x[6]?`<br>${x[6]} ${x[6]===1?'Wohnung':'Wohnungen'}`:''}<br><small>${x[5]===5?'Wohnungen laut Zensus 2022 – Gebäude fehlt in der Karte':x[5]===4?'nach Zensus 2022':x[5]?'geschätzt nach Gebäudegröße':'aus OpenStreetMap'}</small>`;
   if(x[2]===1)L.marker([x[0],x[1]],{icon:mIcon(c),keyboard:false,zIndexOffset:500}).bindPopup(pop).addTo(grp);
-  else if(!onlyMfh)L.circleMarker([x[0],x[1]],{renderer:cv,radius:x[2]===0?4.5:4,color:c?'#fff':(x[2]===0?'#151416':'#8d8a85'),weight:c?1.2:1.5,fillColor:c||'#fff',fillOpacity:1}).bindPopup(pop).addTo(grp)}
+  else if(!onlyMfh)L.circleMarker([x[0],x[1]],{renderer:cv,radius:x[2]===0?4.5:x[2]===3?3:4,color:c?'#fff':(x[2]===0?'#151416':'#8d8a85'),weight:c?1.2:1.5,fillColor:c||'#fff',fillOpacity:1}).bindPopup(pop).addTo(grp)}
  const upd=()=>{if(map.getZoom()>=minZoom){if(!map.hasLayer(grp))grp.addTo(map)}else if(map.hasLayer(grp))map.removeLayer(grp)};
  map.on('zoomend',upd);upd();return grp}
 async function townData(k){if(!townCache[k]){const r=await fetch(TOWNS[k].path+'?v='+(window.DATA_V||''));townCache[k]=await r.json()}return townCache[k]}
@@ -540,7 +540,7 @@ async function gebTab(){
  const span=ds=>{if(!ds.length)return'—';ds.sort();const f=d=>{const [y,m,dd]=d.split('-');return (+dd)+'.'+(+m)+'.'};return ds[0]===ds[ds.length-1]?f(ds[0]):f(ds[0])+'–'+f(ds[ds.length-1])};
  const total=G.reduce((s,x)=>s+x.adr,0),totWe=G.reduce((s,x)=>s+x.we,0),planned=G.filter(x=>x.who.size).length;
  tm.innerHTML=`<div class="card"><div class="pad"><div class="chips">${Object.keys(TOWNS).map(k=>`<button data-town="${k}" class="${k===t?'on':''}">${esc(TOWNS[k].name)}</button>`).join('')}</div></div>
- <h2><span>${esc(TOWNS[t].name)} · ${K} Gebiete · ${total.toLocaleString('de-DE')} Adressen · ≈ ${totWe.toLocaleString('de-DE')} WE</span><span class="mut" style="flex:none">${planned} von ${K} eingeplant</span></h2><div class="pad" style="padding-top:0">${legend(pf.data||[],new Set(G.flatMap(x=>x.wb?[...x.wb.keys()]:[])))}</div><div id="gmap"></div><div class="pad mut" style="padding-top:8px;padding-bottom:10px">Grau = noch nicht geplant, farbig = Farbe des Beraters. <i class="mfh sm">M</i> Mehrfamilienhaus &nbsp; <i class="efh"></i> Einfamilienhaus – ab näherem Hineinzoomen sichtbar. Typ meist aus der Gebäudegröße geschätzt (OpenStreetMap).</div></div>
+ <h2><span>${esc(TOWNS[t].name)} · ${K} Gebiete · ${total.toLocaleString('de-DE')} Adressen · ≈ ${totWe.toLocaleString('de-DE')} WE</span><span class="mut" style="flex:none">${planned} von ${K} eingeplant</span></h2><div class="pad" style="padding-top:0">${legend(pf.data||[],new Set(G.flatMap(x=>x.wb?[...x.wb.keys()]:[])))}</div><div id="gmap"></div><div class="pad mut" style="padding-top:8px;padding-bottom:10px">Grau = noch nicht geplant, farbig = Farbe des Beraters. <i class="mfh sm">M</i> Mehrfamilienhaus &nbsp; <i class="efh"></i> Einfamilienhaus – ab näherem Hineinzoomen sichtbar. Wohnungen und Haustyp nach Zensus 2022 (Statistisches Bundesamt, 100-m-Raster, Datenlizenz Deutschland – Namensnennung 2.0), Gebäude aus OpenStreetMap.</div></div>
  <div class="card"><table><tr><th>Gebiet</th><th>Umfang</th><th>Häuser</th><th>Berater</th><th>Tage</th><th style="width:26%">Fortschritt</th></tr>${G.map(x=>{const pct=x.streets.length?Math.round(x.done/x.streets.length*100):0;
   return `<tr data-g="${x.g}" style="cursor:pointer"><td><span class="gdot" style="background:${labelBg(x.cs)}">${x.g}</span></td><td><b>≈ ${x.we} WE</b><br><span class="mut">${x.adr} Adr. · ${Math.max(1,Math.round(x.we/WEDAY))} Tage</span></td><td><b>${x.mfh}</b> MFH<br><span class="mut">${x.efh} EFH</span></td><td>${x.wb?[...x.wb.keys()].map(b=>`<i class="bdot" style="background:${berCol(b)}"></i>${esc(nm[b]||'?')}`).join('<br>'):'<span class="pill off">offen</span>'}</td><td>${span(x.days)}</td><td>${x.done} / ${x.streets.length} Straßen<div class="bar"><div style="width:${pct}%"></div></div></td></tr>`}).join('')}</table></div>`;
  tm.querySelector('.chips').onclick=e=>{const b=e.target.closest('button[data-town]');if(b){gebTown=b.dataset.town;tlHome('geb')}};
@@ -572,7 +572,7 @@ const mondayOf=d=>{const [y,m,dd]=d.split('-').map(Number);const wd=(new Date(y,
 const kw=d=>{const [y,m,dd]=d.split('-').map(Number);const t=new Date(Date.UTC(y,m-1,dd));const n=t.getUTCDay()||7;t.setUTCDate(t.getUTCDate()+4-n);const y0=new Date(Date.UTC(t.getUTCFullYear(),0,1));return Math.ceil(((t-y0)/864e5+1)/7)};
 const WDS=['So','Mo','Di','Mi','Do','Fr','Sa'];const wdOf=d=>{const [y,m,dd]=d.split('-').map(Number);return WDS[new Date(y,m-1,dd).getDay()]};
 let planWeek=null;
-const FREI=new Set(['2026-12-24','2026-12-25','2026-12-26','2026-12-31','2027-01-01','2027-01-06','2027-04-02','2027-04-05','2027-05-01','2027-05-06','2027-05-17','2027-05-27','2027-10-03','2027-11-01','2027-12-24','2027-12-25','2027-12-26','2027-12-31']);
+const FREI=new Set(['2026-12-24','2026-12-25','2026-12-26','2026-12-31','2027-01-01','2027-01-06','2027-03-26','2027-03-29','2027-05-01','2027-05-06','2027-05-17','2027-05-27','2027-10-03','2027-11-01','2027-12-24','2027-12-25','2027-12-26','2027-12-31']);
 const addDays=(d,n)=>{const [y,m,dd]=d.split('-').map(Number);return iso(new Date(y,m-1,dd+n))};
 const isWork=d=>{const [y,m,dd]=d.split('-').map(Number);return new Date(y,m-1,dd).getDay()!==0&&!FREI.has(d)};
 async function planTab(){
