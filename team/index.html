@@ -63,13 +63,7 @@ table{width:100%;border-collapse:collapse;font-size:15px}td,th{padding:8px 10px;
 .chips button{border:1px solid var(--line);background:var(--paper);border-radius:999px;padding:7px 13px;font-weight:700;font-size:14px}
 .chips button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
 #gmap,#pmap{height:min(62vh,560px);border-top:1px solid var(--line)}
-.hf{margin-top:8px;border-top:1px solid #e5e2dc;padding-top:8px}
-.hfq{font-size:13px;color:#555;margin-bottom:6px}
-.hfb{display:flex;gap:6px;flex-wrap:wrap}
-.hf button{border:1px solid #151416;background:#fff;border-radius:999px;padding:6px 12px;font-weight:700;font-size:14px;min-height:36px;cursor:pointer}
-.hf button:disabled{opacity:.5}
-.hfm{display:flex;gap:8px;align-items:center;margin-top:8px}
-.hfm input{width:64px;min-height:36px;border:1px solid #ccc;border-radius:8px;padding:0 6px;font-size:16px}
+.btn.sec.on,.fb.on{background:#151416;color:#fff;border-color:#151416}
 .legend{display:flex;flex-wrap:wrap;gap:6px 14px;margin:8px 0 0;font-size:14px;font-weight:700}
 .bdot{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:5px;vertical-align:-1px}
 .legend i{display:inline-block;width:14px;height:14px;border-radius:50%;margin-right:6px;vertical-align:-2px;border:2px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.15)}
@@ -212,7 +206,7 @@ function offlineBadge(){let b=document.getElementById('offb');const n=queue().le
  if(!off&&!n){if(b)b.remove();return}
  if(!b){b=document.createElement('div');b.id='offb';document.body.appendChild(b)}
  b.textContent=off?(n?`Offline · ${n} Haken warten auf Netz`:'Offline – Karte und Haken funktionieren weiter'):`${n} Haken werden gesendet …`}
-addEventListener('online',()=>{offlineBadge();flushQueue();flushFix&&flushFix()});addEventListener('offline',offlineBadge);
+addEventListener('online',()=>{offlineBadge();flushQueue()});addEventListener('offline',offlineBadge);
 
 function msg(el,type,text){el.innerHTML=`<div class="msg ${type}">${esc(text)}</div>`}
 function errText(e){const m=(e&&(e.message||e.error_description))||String(e);if(/Invalid login/i.test(m))return 'Benutzername oder PIN falsch.';if(/already registered/i.test(m))return 'Diesen Benutzernamen gibt es schon.';if(/Email not confirmed/i.test(m))return 'Konto nicht bestätigt. In Supabase muss „Confirm email“ ausgeschaltet sein.';return m}
@@ -228,7 +222,7 @@ async function start(){
  if(error){app.innerHTML=`<div class="auth"><img class="alogo" src="logo-weiss.png" alt="Blackline"><div class="acard"><div class="msg err">${esc(errText(error))}</div></div></div>`;return}
  if(!p){const {data:has}=await sb.rpc('has_teamleader');if(!has)return showClaim();return showNoAccess('Für dieses Konto ist kein Zugang angelegt.')}
  if(!p.active)return showNoAccess('Dein Zugang ist gesperrt. Bitte beim Teamleiter melden.');
- me=p;offlineBadge();flushQueue();flushFix();
+ me=p;offlineBadge();flushQueue();
  if(me.role==='teamleiter')tlHome('heute');else beraterHome();
 }
 function showNoAccess(t){app.innerHTML=`<div class="auth"><img class="alogo" src="logo-weiss.png" alt="Blackline"><div class="acard"><h1>Kein Zugang</h1><div class="msg err">${esc(t)}</div><button class="btn sec" id="lo" style="width:100%">Abmelden</button></div></div>`;document.getElementById('lo').onclick=logout}
@@ -283,48 +277,27 @@ const houseCache={};
 async function houseData(k){if(!houseCache[k]){try{const r=await fetch(TOWNS[k].path.replace('data.json','houses.json')+'?v='+(window.DATA_V||''));houseCache[k]=r.ok?await r.json():[]}catch(e){houseCache[k]=[]}}return houseCache[k]}
 const HTYP=['Einfamilienhaus','Mehrfamilienhaus','Wohngebäude (Typ unbekannt)','Kein Wohnhaus (Gewerbe, Scheune)'];
 const mfhIcon=L.divIcon({className:'',html:'<div class="mfh">M</div>',iconSize:[16,16],iconAnchor:[8,8]});
-function houseLayer(map,list,{minZoom=16,onlyMfh=false,col=null,town=null}={}){
+function houseLayer(map,list,{minZoom=16,onlyMfh=false,col=null,on=true}={}){
  const cv=L.canvas({padding:.5}),grp=L.layerGroup(),icons={};
  const mIcon=c=>c?(icons[c]||(icons[c]=L.divIcon({className:'',html:`<div class="mfh" style="background:${c};border-color:#fff">M</div>`,iconSize:[16,16],iconAnchor:[8,8]}))):mfhIcon;
- for(const x of list){const c=col&&x[2]!==3?col(x):null;const pop=`<b>${HTYP[x[2]]}</b>${col?` · Gebiet ${x[3]}`:''}${x[6]?`<br>${x[6]} ${x[6]===1?'Wohnung':'Wohnungen'}`:''}<br><small>${x[5]===6?'vor Ort geprüft'+(x[7]?' am '+new Date(x[7]).toLocaleDateString('de-DE'):''):x[5]===7?'Kataster (ALKIS) + Zensus 2022':x[5]===5?'Wohnungen laut Zensus 2022 – Gebäude fehlt in der Karte':x[5]===4?'nach Zensus 2022':x[5]?'geschätzt nach Gebäudegröße':'aus OpenStreetMap'}</small>${town?hfForm(town,x):''}`;
+ for(const x of list){const c=col&&x[2]!==3?col(x):null;const pop=`<b>${HTYP[x[2]]}</b>${col?` · Gebiet ${x[3]}`:''}${x[6]?`<br>${x[6]} ${x[6]===1?'Wohnung':'Wohnungen'}`:''}<br><small>${x[5]===6?'vor Ort geprüft'+(x[7]?' am '+new Date(x[7]).toLocaleDateString('de-DE'):''):x[5]===7?'Kataster (ALKIS) + Zensus 2022':x[5]===5?'Wohnungen laut Zensus 2022 – Gebäude fehlt in der Karte':x[5]===4?'nach Zensus 2022':x[5]?'geschätzt nach Gebäudegröße':'aus OpenStreetMap'}</small>`;
   if(x[2]===1)L.marker([x[0],x[1]],{icon:mIcon(c),keyboard:false,zIndexOffset:500}).bindPopup(pop).addTo(grp);
   else if(!onlyMfh)L.circleMarker([x[0],x[1]],{renderer:cv,radius:x[2]===0?4.5:x[2]===3?3:4,color:c?'#fff':(x[2]===0?'#151416':'#8d8a85'),weight:c?1.2:1.5,fillColor:c||'#fff',fillOpacity:1}).bindPopup(pop).addTo(grp)}
- const upd=()=>{if(map.getZoom()>=minZoom){if(!map.hasLayer(grp))grp.addTo(map)}else if(map.hasLayer(grp))map.removeLayer(grp)};
- map.on('zoomend',upd);upd();return grp}
+ const upd=()=>{if(on&&map.getZoom()>=minZoom){if(!map.hasLayer(grp))grp.addTo(map)}else if(map.hasLayer(grp))map.removeLayer(grp)};
+ map.on('zoomend',upd);upd();grp.setOn=b=>{on=b;upd()};return grp}
 async function townData(k){if(!townCache[k]){const r=await fetch(TOWNS[k].path+'?v='+(window.DATA_V||''));townCache[k]=await r.json()}return townCache[k]}
 
-// ---------- Rückmeldung der Berater: EFH / MFH / kein Wohnhaus ----------
-const HFIX={};
-async function loadFix(town){
- try{const {data,error}=await sb.from('hausinfo').select('lat,lon,typ,we,at').eq('town',town);if(error)throw error;HFIX[town]=data;LS.set('hfix-'+town,data)}catch(e){HFIX[town]=LS.get('hfix-'+town,[])}
- LS.get('hq',[]).filter(q=>q.town===town).forEach(q=>{HFIX[town]=HFIX[town].filter(f=>!(Math.abs(f.lat-q.lat)<1e-5&&Math.abs(f.lon-q.lon)<1e-5));HFIX[town].push(q)});
- return HFIX[town]}
-function applyFix(list,fix){
- if(!fix||!fix.length)return list;const g=new Map();list.forEach((x,i)=>{const k=Math.round(x[0]*5000)+','+Math.round(x[1]*3300);(g.get(k)||g.set(k,[]).get(k)).push(i)});
- const out=list.map(x=>x);
- for(const f of fix){const kx=Math.round(f.lat*5000),ky=Math.round(f.lon*3300);let best=-1,bd=8*8;
-  for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++)for(const i of g.get((kx+a)+','+(ky+b))||[]){const d=((list[i][0]-f.lat)*111000)**2+((list[i][1]-f.lon)*73000)**2;if(d<bd){bd=d;best=i}}
-  if(best>=0){const x=[...out[best]];x[2]=f.typ;x[6]=f.we==null?(f.typ===1?3:f.typ===0?1:0):f.we;x[5]=6;x[7]=f.at;out[best]=x}}
- return out}
-function hfForm(town,x){return `<div class="hf" data-town="${town}" data-lat="${x[0]}" data-lon="${x[1]}" data-we="${x[6]||''}"><div class="hfq">Stimmt das? Kurz antippen:</div><div class="hfb"><button data-hf="0">EFH</button><button data-hf="1">MFH</button><button data-hf="3">Kein Wohnhaus</button></div><div class="hfm" hidden><label>Klingeln <input type="number" min="3" max="200" inputmode="numeric" value="${x[6]>=3?x[6]:4}"></label><button data-hf="s">Speichern</button></div></div>`}
-async function saveFix(town,lat,lon,typ,we){
- const row={town,hkey:lat.toFixed(5)+','+lon.toFixed(5),lat,lon,typ,we,at:new Date().toISOString()};
- let ok=false;if(navigator.onLine){const r=await sb.from('hausinfo').upsert(row,{onConflict:'town,hkey'});ok=!r.error;if(r.error&&!isNetErr(r.error)){toast('Nicht gespeichert: '+errText(r.error));return}}
- if(!ok){const q=LS.get('hq',[]).filter(x=>!(x.town===town&&x.hkey===row.hkey));q.push(row);LS.set('hq',q)}
- const f=(HFIX[town]=HFIX[town]||[]).filter(x=>!(Math.abs(x.lat-lat)<1e-5&&Math.abs(x.lon-lon)<1e-5));f.push(row);HFIX[town]=f;LS.set('hfix-'+town,f);
- toast(ok?'Gespeichert – danke!':'Gespeichert, wird gesendet sobald Netz da ist')}
-document.addEventListener('click',async e=>{const b=e.target.closest('.hf button');if(!b)return;const f=b.closest('.hf'),town=f.dataset.town,lat=+f.dataset.lat,lon=+f.dataset.lon,v=b.dataset.hf;
- if(v==='1'){f.querySelector('.hfm').hidden=false;f.querySelector('.hfm input').focus();return}
- const typ=v==='s'?1:+v,we=v==='s'?Math.max(3,Math.min(200,+f.querySelector('.hfm input').value||3)):(typ===0?1:0);
- b.disabled=true;await saveFix(town,lat,lon,typ,we);
- f.innerHTML=`<div class="hfq">✓ Gespeichert: ${typ===1?'MFH, '+we+' Klingeln':typ===0?'EFH':'kein Wohnhaus'}</div>`},true);
-async function flushFix(){const q=LS.get('hq',[]);if(!q.length||!navigator.onLine)return;const rest=[];for(const r of q){const x=await sb.from('hausinfo').upsert(r,{onConflict:'town,hkey'});if(x.error&&isNetErr(x.error))rest.push(r)}LS.set('hq',rest)}
-addEventListener('online',()=>flushFix());
+
+// MFH/EFH-Punkte: nur für den Teamleiter, per Knopf ein-/ausblendbar (Zustand wird gemerkt)
+const isTL=()=>!!(me&&me.role==='teamleiter');
+function hausKnopf(btn,layer,map,minZoom){if(!btn||!layer)return;
+ const set=v=>{LS.set('haeuser',v);layer.setOn(v);btn.classList.toggle('on',v);btn.textContent=v?'MFH/EFH ausblenden':'MFH/EFH einblenden';btn.setAttribute('aria-pressed',v)};
+ set(!!LS.get('haeuser',false));btn.onclick=()=>{const v=!LS.get('haeuser',false);set(v);if(v&&map.getZoom()<minZoom){map.setZoom(minZoom);toast('Hineingezoomt – die Häuser erscheinen ab dieser Zoomstufe')}}}
 let mapCtx=null;
 async function openMap(town,g,back){
- const host=document.createElement('div');host.id='mv';host.innerHTML='<div class="map"></div><div class="mbar"><button class="fb" id="mback">‹ Zurück</button><div class="chip" id="mchip"><b>Wird geladen …</b></div><button class="fb" id="mlay">Satellit</button></div>';
+ const host=document.createElement('div');host.id='mv';host.innerHTML='<div class="map"></div><div class="mbar"><button class="fb" id="mback">‹ Zurück</button><div class="chip" id="mchip"><b>Wird geladen …</b></div><button class="fb" id="mlay">Satellit</button>'+(isTL()?'<button class="fb" id="mhaus">MFH/EFH einblenden</button>':'')+'</div>';
  document.body.appendChild(host);
- const [ST,HS]=await Promise.all([townData(town),houseData(town)]);
+ const [ST,HS]=await Promise.all([townData(town),isTL()?houseData(town):Promise.resolve([])]);
  const pk='prog-'+town+'-'+g;let {data:pr,error:pe}=await sb.from('progress').select('street').eq('town',town).eq('gebiet',g);
  if(pe||!pr)pr=LS.get(pk,[]);else LS.set(pk,pr);
  queue().filter(q=>q.town===town&&q.gebiet===g).forEach(q=>{if(q.op==='add')pr.push({street:q.street});else pr=pr.filter(x=>x.street!==q.street)});
@@ -335,7 +308,7 @@ async function openMap(town,g,back){
  let satOn=false;const layers=L.layerGroup().addTo(map);
  const mine=ST.filter(s=>s.t===g);
  const myH=HS.filter(x=>x[3]===g);const hc={};myH.forEach(x=>{const c=hc[x[4]]=hc[x[4]]||[0,0];if(x[2]===1)c[0]++;else if(x[2]===0)c[1]++});
- const mfhTxt=s=>{const c=hc[ST.indexOf(s)];return c&&c[0]?` · ${c[0]} MFH`:''};
+ const mfhTxt=s=>{if(!isTL()||!LS.get('haeuser',false))return '';const c=hc[ST.indexOf(s)];return c&&c[0]?` · ${c[0]} MFH`:''};
  const nav=s=>`https://www.google.com/maps/dir/?api=1&destination=${s.c[0]},${s.c[1]}&travelmode=walking`;
  const pop=s=>`<b>${esc(s.n)}</b><br>${s.a} Adressen${done.has(s.n)?' · <b style="color:#1f9d55">erledigt</b>':''}<br><a href="${nav(s)}">Hinlaufen mit Google Maps</a><br><button class="pbtn" data-n="${esc(s.n)}">${done.has(s.n)?'Wieder öffnen':'Als erledigt abhaken'}</button>`;
  function drawLayers(){layers.clearLayers();
@@ -345,7 +318,7 @@ async function openMap(town,g,back){
    const pl=L.polyline(s.l,{color:col,weight:own?6:2,opacity:own?.6:.2,lineCap:'round',dashArray:dn?'1 9':null,interactive:own}).addTo(layers);if(own)pl.bindPopup(()=>pop(s))}}
  function drawUI(){
   const adr=mine.reduce((x,s)=>x+s.a,0),dnS=mine.filter(s=>done.has(s.n)),pct=adr?Math.round(dnS.reduce((x,s)=>x+s.a,0)/adr*100):0;
-  host.querySelector('#mchip').innerHTML=`<b>${esc(townName(town))} · Gebiet ${g}</b><span>${dnS.length} von ${mine.length} Straßen · ${pct} %</span><span class="lg"><i class="mfh sm">M</i>${myH.filter(x=>x[2]===1).length} MFH <i class="efh"></i>${myH.filter(x=>x[2]===0).length} EFH</span><div class="bar"><div style="width:${pct}%"></div></div>`;
+  host.querySelector('#mchip').innerHTML=`<b>${esc(townName(town))} · Gebiet ${g}</b><span>${dnS.length} von ${mine.length} Straßen · ${pct} %</span>${isTL()&&LS.get('haeuser',false)?`<span class="lg"><i class="mfh sm">M</i>${myH.filter(x=>x[2]===1).length} MFH <i class="efh"></i>${myH.filter(x=>x[2]===0).length} EFH</span>`:''}<div class="bar"><div style="width:${pct}%"></div></div>`;
   let pn=host.querySelector('.mpanel');const open=host.querySelector('.sheet')?.classList.contains('on');const keep=host.querySelector('#mst')?.outerHTML;
   host.querySelectorAll('.mpanel,.sheet').forEach(x=>x.remove());
   const list=[...mine].sort((a,b)=>(done.has(a.n)-done.has(b.n))||a.n.localeCompare(b.n,'de'));
@@ -367,7 +340,7 @@ async function openMap(town,g,back){
   if(r.error&&isNetErr(r.error))return enq();
   if(r.error&&!/duplicate/i.test(r.error.message)){was?done.add(n):done.delete(n);drawLayers();drawUI();alertBox('Konnte nicht gespeichert werden: '+errText(r.error))}}
  function alertBox(t){const st=host.querySelector('#mst');if(st){st.className='status out';st.innerHTML=esc(t)}}
- houseLayer(map,applyFix(myH,await loadFix(town)),{minZoom:15,town});
+ if(isTL()){const hl=houseLayer(map,myH,{minZoom:15,on:false});const hb=host.querySelector('#mhaus');hausKnopf(hb,hl,map,15);if(hb){const o=hb.onclick;hb.onclick=()=>{o();drawUI()}}}
  map.on('popupopen',e=>{const b=e.popup.getElement().querySelector('.pbtn');if(b)b.onclick=()=>{toggle(b.dataset.n);map.closePopup()}});
  drawLayers();drawUI();
  const bounds=[];mine.forEach(s=>s.l.length?s.l.forEach(l=>l.forEach(p=>bounds.push(p))):bounds.push(s.c));
@@ -446,7 +419,7 @@ async function planMapInit(ctx){
   if(sw)L.marker([sx/sw,sy/sw],{icon:L.divIcon({className:'',html:`<div class="glabel" style="background:${labelBg(cs)}">${x.g}</div>`,iconSize:[30,30],iconAnchor:[15,15]})}).addTo(map).on('click',()=>sel(x.g));
  }
  if(bounds.length)map.fitBounds(bounds,{padding:[20,20]});
- houseLayer(map,applyFix(HS,await loadFix(t)),{minZoom:16,col:h=>G[h[3]-1]?gebCols(G[h[3]-1].who)[0]:GRAU,town:t});
+ hausKnopf(document.getElementById('phaus'),houseLayer(map,HS,{minZoom:16,col:h=>G[h[3]-1]?gebCols(G[h[3]-1].who)[0]:GRAU,on:false}),map,16);
  const pa=document.getElementById('pa');
  const tomorrow=(()=>{let d=addDays(TODAY,1);while(!isWork(d))d=addDays(d,1);return d})();
  const absOf=(pid,d)=>ctx.ab.find(x=>x.berater===pid&&d>=x.von&&d<=x.bis);
@@ -575,7 +548,7 @@ async function gebTab(){
  const span=ds=>{if(!ds.length)return'—';ds.sort();const f=d=>{const [y,m,dd]=d.split('-');return (+dd)+'.'+(+m)+'.'};return ds[0]===ds[ds.length-1]?f(ds[0]):f(ds[0])+'–'+f(ds[ds.length-1])};
  const total=G.reduce((s,x)=>s+x.adr,0),totWe=G.reduce((s,x)=>s+x.we,0),planned=G.filter(x=>x.who.size).length;
  tm.innerHTML=`<div class="card"><div class="pad"><div class="chips">${Object.keys(TOWNS).map(k=>`<button data-town="${k}" class="${k===t?'on':''}">${esc(TOWNS[k].name)}</button>`).join('')}</div></div>
- <h2><span>${esc(TOWNS[t].name)} · ${K} Gebiete · ${total.toLocaleString('de-DE')} Adressen · ≈ ${totWe.toLocaleString('de-DE')} WE</span><span class="mut" style="flex:none">${planned} von ${K} eingeplant</span></h2><div class="pad" style="padding-top:0">${legend(pf.data||[],new Set(G.flatMap(x=>x.wb?[...x.wb.keys()]:[])))}</div><div id="gmap"></div><div class="pad mut" style="padding-top:8px;padding-bottom:10px">Grau = noch nicht geplant, farbig = Farbe des Beraters. <b id="fxn"></b> <i class="mfh sm">M</i> Mehrfamilienhaus &nbsp; <i class="efh"></i> Einfamilienhaus – ab näherem Hineinzoomen sichtbar. Wohnungen und Haustyp nach Zensus 2022 (Statistisches Bundesamt, 100-m-Raster) und amtlichem Kataster (LGL-BW (2026), www.lgl-bw.de), beide Datenlizenz Deutschland – Namensnennung 2.0; Gebäude zusätzlich aus OpenStreetMap.</div></div>
+ <h2><span>${esc(TOWNS[t].name)} · ${K} Gebiete · ${total.toLocaleString('de-DE')} Adressen · ≈ ${totWe.toLocaleString('de-DE')} WE</span><span class="mut" style="flex:none">${planned} von ${K} eingeplant</span></h2><div class="pad" style="padding-top:0">${legend(pf.data||[],new Set(G.flatMap(x=>x.wb?[...x.wb.keys()]:[])))}</div><div id="gmap"></div><div class="pad mut" style="padding-top:8px;padding-bottom:10px"><button class="btn sec sm" id="ghaus" style="margin:0 8px 6px 0">MFH/EFH einblenden</button>Grau = noch nicht geplant, farbig = Farbe des Beraters. <i class="mfh sm">M</i> Mehrfamilienhaus &nbsp; <i class="efh"></i> Einfamilienhaus – nach dem Einblenden ab näherem Hineinzoomen sichtbar. Wohnungen und Haustyp nach Zensus 2022 (Statistisches Bundesamt, 100-m-Raster) und amtlichem Kataster (LGL-BW (2026), www.lgl-bw.de), beide Datenlizenz Deutschland – Namensnennung 2.0; Gebäude zusätzlich aus OpenStreetMap.</div></div>
  <div class="card"><table><tr><th>Gebiet</th><th>Umfang</th><th>Häuser</th><th>Berater</th><th>Tage</th><th style="width:26%">Fortschritt</th></tr>${G.map(x=>{const pct=x.streets.length?Math.round(x.done/x.streets.length*100):0;
   return `<tr data-g="${x.g}" style="cursor:pointer"><td><span class="gdot" style="background:${labelBg(x.cs)}">${x.g}</span></td><td><b>≈ ${x.we} WE</b><br><span class="mut">${x.adr} Adr. · ${Math.max(1,Math.round(x.we/WEDAY))} Tage</span></td><td><b>${x.mfh}</b> MFH<br><span class="mut">${x.efh} EFH</span></td><td>${x.wb?[...x.wb.keys()].map(b=>`<i class="bdot" style="background:${berCol(b)}"></i>${esc(nm[b]||'?')}`).join('<br>'):'<span class="pill off">offen</span>'}</td><td>${span(x.days)}</td><td>${x.done} / ${x.streets.length} Straßen<div class="bar"><div style="width:${pct}%"></div></div></td></tr>`}).join('')}</table></div>`;
  tm.querySelector('.chips').onclick=e=>{const b=e.target.closest('button[data-town]');if(b){gebTown=b.dataset.town;tlHome('geb')}};
@@ -593,8 +566,7 @@ async function gebTab(){
   if(sw)L.marker([sx/sw,sy/sw],{icon:L.divIcon({className:'',html:`<div class="glabel" style="background:${labelBg(x.cs)}">${x.g}</div>`,iconSize:[30,30],iconAnchor:[15,15]})}).addTo(map).bindPopup(()=>pop(x));
  }
  if(bounds.length)map.fitBounds(bounds,{padding:[20,20]});
- const FX=await loadFix(t);houseLayer(map,applyFix(HS,FX),{minZoom:16,col:h=>G[h[3]-1]?G[h[3]-1].cs[0]:GRAU,town:t});
- const fxn=document.getElementById('fxn');if(fxn)fxn.textContent=FX.length?`${FX.length} Häuser vor Ort geprüft`:'';
+ hausKnopf(document.getElementById('ghaus'),houseLayer(map,HS,{minZoom:16,col:h=>G[h[3]-1]?G[h[3]-1].cs[0]:GRAU,on:false}),map,16);
  map.on('popupopen',e=>{const b=e.popup.getElement().querySelector('[data-open]');if(b)b.onclick=()=>openMap(t,+b.dataset.open,()=>tlHome('geb'));const z=e.popup.getElement().querySelector('[data-assign]');if(z)z.onclick=async()=>{planTown=t;planSel=+z.dataset.assign;await tlHome('plan');const c=document.getElementById('pmapc');if(c)c.scrollIntoView({block:'start'})}});
  tm.querySelector('table').onclick=e=>{const r=e.target.closest('tr[data-g]');if(!r)return;tm.querySelectorAll('tr.gsel').forEach(x=>x.classList.remove('gsel'));r.classList.add('gsel');const ps=gb[r.dataset.g];if(ps&&ps.length){map.fitBounds(ps,{padding:[30,30],maxZoom:17});document.getElementById('gmap').scrollIntoView({behavior:'smooth',block:'center'})}};
 }
@@ -637,7 +609,7 @@ async function planTab(){
    if(a)return `<td><button class="cell" data-day="${d}" data-p="${p.id}" style="--gc:${colOf(a.gebiet)}"><b>${esc(shortTown(a.town))} ${a.gebiet}</b>${a.part?`<small>Tag ${a.part}/${a.parts}</small>`:''}</button></td>`;
    return `<td><button class="cell empty" data-day="${d}" data-p="${p.id}" aria-label="${esc(p.name)} ${fmtD(d)} einplanen">+</button></td>`}).join('')}</tr>`).join('')}</table></div>
  <div class="pad mut" style="padding-top:8px">Feld antippen zum Ändern. Berater sehen einen Tag erst nach der Freigabe. Automatisch bekommt jedes Gebiet genau einen Berater für alle Tage; einen zweiten Berater (höchstens 2) setzt du nur von Hand dazu.</div><div class="pad" style="padding-top:0" id="pm"></div></div>`;
- html+=`<div class="card" id="pmapc"><div class="pad"><b>Gebiete auf der Karte zuweisen</b><p class="mut" style="margin:4px 0 10px">Ort wählen, Gebiet auf der Karte antippen, Berater wählen – fertig. Grau = noch nicht geplant, farbig = Farbe des Beraters.</p><div class="chips" id="pchips"></div><div id="plegend"></div></div><div id="pmap"></div><div class="pad" id="pa"><span class="mut">Tippe ein Gebiet auf der Karte an.</span></div></div>`;
+ html+=`<div class="card" id="pmapc"><div class="pad"><b>Gebiete auf der Karte zuweisen</b><p class="mut" style="margin:4px 0 10px">Ort wählen, Gebiet auf der Karte antippen, Berater wählen – fertig. Grau = noch nicht geplant, farbig = Farbe des Beraters.</p><div class="chips" id="pchips"></div><div id="plegend"></div><button class="btn sec sm" id="phaus" style="margin-top:10px">MFH/EFH einblenden</button></div><div id="pmap"></div><div class="pad" id="pa"><span class="mut">Tippe ein Gebiet auf der Karte an.</span></div></div>`;
  if(open.length)html+=`<div class="card pad"><b>Offene Gebiete: ${open.length}</b> <span class="mut">(${open.reduce((x,o)=>x+o.rest,0)} Berater-Tage)</span><p class="mut" style="margin:6px 0 10px">${open.slice(0,40).map(o=>esc(TOWNS[o.t].name)+' '+o.g+(o.rest<o.need?` (${o.rest} von ${o.need} Tagen)`:'')).join(' · ')}${open.length>40?' …':''}</p>
  <button class="btn ok sm" id="fill">Offene Gebiete einplanen</button> <span class="mut">Verteilt sie ab morgen auf freie Tage der Berater, jedes Gebiet an einen Berater für alle Tage. Angefangene Gebiete bleiben beim bisherigen Berater. Ausfallzeiten und freigegebene Tage bleiben unberührt.</span></div>`;
  html+=`<details class="card"${ab.data.length?" open":""}><summary>Ausfallzeiten (${ab.data.length})</summary><div class="pad"><p class="mut" style="margin:0 0 10px">Krank, Urlaub oder ein Termin: Der Berater fällt nur für diesen Zeitraum aus. Seine Einsätze in dieser Zeit werden entfernt, danach ist er wieder normal eingeplant. Seine Gebiete erscheinen unten als „offen“ und lassen sich auf die anderen verteilen.</p>
