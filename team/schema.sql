@@ -197,3 +197,6 @@ begin
   end if;
   return new;
 end $$;
+
+-- Feste Kartenfarbe je Berater
+alter table public.profiles add column if not exists farbe text;
