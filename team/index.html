@@ -112,7 +112,7 @@ details.card>summary::before{content:'▸ ';color:var(--red)}details.card[open]>
 #mv{position:fixed;inset:0;z-index:700;background:#ddd;isolation:isolate}
 .leaflet-container{isolation:isolate;z-index:0}
 #mv .map{position:absolute;inset:0}
-.mbar{position:absolute;left:10px;right:10px;top:calc(10px + env(safe-area-inset-top));z-index:500;display:flex;gap:8px}
+.mbar{position:absolute;left:10px;right:10px;top:calc(10px + env(safe-area-inset-top));z-index:500;display:flex;flex-wrap:wrap;gap:8px}.mbar .hrow{flex-basis:100%;display:flex;gap:8px;justify-content:flex-end}.mbar .hrow .fb{padding:8px 14px}
 .chip{flex:1;min-width:0;background:var(--paper);border-radius:14px;padding:8px 12px;box-shadow:0 2px 10px rgba(0,0,0,.18)}
 .chip b{display:block}.chip span{color:var(--mut);font-size:14px}
 .fb{border:0;background:var(--paper);border-radius:14px;min-height:48px;padding:0 14px;font-weight:600;box-shadow:0 2px 10px rgba(0,0,0,.18)}
@@ -278,24 +278,28 @@ async function houseData(k){if(!houseCache[k]){try{const r=await fetch(TOWNS[k].
 const HTYP=['Einfamilienhaus','Mehrfamilienhaus','Wohngebäude (Typ unbekannt)','Kein Wohnhaus (Gewerbe, Scheune)'];
 const mfhIcon=L.divIcon({className:'',html:'<div class="mfh">M</div>',iconSize:[16,16],iconAnchor:[8,8]});
 function houseLayer(map,list,{minZoom=16,onlyMfh=false,col=null,on=true}={}){
- const cv=L.canvas({padding:.5}),grp=L.layerGroup(),icons={};
+ const cv=L.canvas({padding:.5}),gM=L.layerGroup(),gE=L.layerGroup(),icons={},an={mfh:on,efh:on};
  const mIcon=c=>c?(icons[c]||(icons[c]=L.divIcon({className:'',html:`<div class="mfh" style="background:${c};border-color:#fff">M</div>`,iconSize:[16,16],iconAnchor:[8,8]}))):mfhIcon;
  for(const x of list){const c=col&&x[2]!==3?col(x):null;const pop=`<b>${HTYP[x[2]]}</b>${col?` · Gebiet ${x[3]}`:''}${x[6]?`<br>${x[6]} ${x[6]===1?'Wohnung':'Wohnungen'}`:''}<br><small>${x[5]===6?'vor Ort geprüft'+(x[7]?' am '+new Date(x[7]).toLocaleDateString('de-DE'):''):x[5]===7?'Kataster (ALKIS) + Zensus 2022':x[5]===5?'Wohnungen laut Zensus 2022 – Gebäude fehlt in der Karte':x[5]===4?'nach Zensus 2022':x[5]?'geschätzt nach Gebäudegröße':'aus OpenStreetMap'}</small>`;
-  if(x[2]===1)L.marker([x[0],x[1]],{icon:mIcon(c),keyboard:false,zIndexOffset:500}).bindPopup(pop).addTo(grp);
-  else if(!onlyMfh)L.circleMarker([x[0],x[1]],{renderer:cv,radius:x[2]===0?4.5:x[2]===3?3:4,color:c?'#fff':(x[2]===0?'#151416':'#8d8a85'),weight:c?1.2:1.5,fillColor:c||'#fff',fillOpacity:1}).bindPopup(pop).addTo(grp)}
- const upd=()=>{if(on&&map.getZoom()>=minZoom){if(!map.hasLayer(grp))grp.addTo(map)}else if(map.hasLayer(grp))map.removeLayer(grp)};
- map.on('zoomend',upd);upd();grp.setOn=b=>{on=b;upd()};return grp}
+  if(x[2]===1)L.marker([x[0],x[1]],{icon:mIcon(c),keyboard:false,zIndexOffset:500}).bindPopup(pop).addTo(gM);
+  else if(x[2]!==3&&!onlyMfh)L.circleMarker([x[0],x[1]],{renderer:cv,radius:x[2]===0?4.5:4,color:c?'#fff':(x[2]===0?'#151416':'#8d8a85'),weight:c?1.2:1.5,fillColor:c||'#fff',fillOpacity:1}).bindPopup(pop).addTo(gE)}
+ const one=(g,v)=>{if(v&&map.getZoom()>=minZoom){if(!map.hasLayer(g))g.addTo(map)}else if(map.hasLayer(g))map.removeLayer(g)};
+ const upd=()=>{one(gM,an.mfh);one(gE,an.efh)};
+ map.on('zoomend',upd);upd();return {mfh:gM,efh:gE,setOn:(k,b)=>{an[k]=b;upd()}}}
 async function townData(k){if(!townCache[k]){const r=await fetch(TOWNS[k].path+'?v='+(window.DATA_V||''));townCache[k]=await r.json()}return townCache[k]}
 
 
 // MFH/EFH-Punkte: nur für den Teamleiter, per Knopf ein-/ausblendbar (Zustand wird gemerkt)
 const isTL=()=>!!(me&&me.role==='teamleiter');
-function hausKnopf(btn,layer,map,minZoom){if(!btn||!layer)return;
- const set=v=>{LS.set('haeuser',v);layer.setOn(v);btn.classList.toggle('on',v);btn.textContent=v?'MFH/EFH ausblenden':'MFH/EFH einblenden';btn.setAttribute('aria-pressed',v)};
- set(!!LS.get('haeuser',false));btn.onclick=()=>{const v=!LS.get('haeuser',false);set(v);if(v&&map.getZoom()<minZoom){map.setZoom(minZoom);toast('Hineingezoomt – die Häuser erscheinen ab dieser Zoomstufe')}}}
+const HK={mfh:'MFH',efh:'EFH'},hausAn=k=>!!LS.get('h_'+k,false);
+function hausKnopf(btn,k,layer,map,minZoom,after){if(!btn||!layer)return;
+ const set=v=>{LS.set('h_'+k,v);layer.setOn(k,v);btn.classList.toggle('on',v);btn.textContent=HK[k]+(v?' aus':' ein');btn.title=HK[k]+(v?' ausblenden':' einblenden');btn.setAttribute('aria-pressed',v)};
+ set(hausAn(k));btn.onclick=()=>{const v=!hausAn(k);set(v);if(v&&map.getZoom()<minZoom){map.setZoom(minZoom);toast('Hineingezoomt – die Häuser erscheinen ab dieser Zoomstufe')}if(after)after()}}
+const hausKnoepfe=(pre,layer,map,minZoom,after)=>{for(const k of ['mfh','efh'])hausKnopf(document.getElementById(pre+k),k,layer,map,minZoom,after)};
+const hausBtns=(pre,cls,st='')=>`<button class="${cls}" id="${pre}mfh"${st}>MFH ein</button><button class="${cls}" id="${pre}efh"${st}>EFH ein</button>`;
 let mapCtx=null;
 async function openMap(town,g,back){
- const host=document.createElement('div');host.id='mv';host.innerHTML='<div class="map"></div><div class="mbar"><button class="fb" id="mback">‹ Zurück</button><div class="chip" id="mchip"><b>Wird geladen …</b></div><button class="fb" id="mlay">Satellit</button>'+(isTL()?'<button class="fb" id="mhaus">MFH/EFH einblenden</button>':'')+'</div>';
+ const host=document.createElement('div');host.id='mv';host.innerHTML='<div class="map"></div><div class="mbar"><button class="fb" id="mback">‹ Zurück</button><div class="chip" id="mchip"><b>Wird geladen …</b></div><button class="fb" id="mlay">Satellit</button>'+(isTL()?'<div class="hrow">'+hausBtns('mh','fb')+'</div>':'')+'</div>';
  document.body.appendChild(host);
  const [ST,HS]=await Promise.all([townData(town),isTL()?houseData(town):Promise.resolve([])]);
  const pk='prog-'+town+'-'+g;let {data:pr,error:pe}=await sb.from('progress').select('street').eq('town',town).eq('gebiet',g);
@@ -308,7 +312,7 @@ async function openMap(town,g,back){
  let satOn=false;const layers=L.layerGroup().addTo(map);
  const mine=ST.filter(s=>s.t===g);
  const myH=HS.filter(x=>x[3]===g);const hc={};myH.forEach(x=>{const c=hc[x[4]]=hc[x[4]]||[0,0];if(x[2]===1)c[0]++;else if(x[2]===0)c[1]++});
- const mfhTxt=s=>{if(!isTL()||!LS.get('haeuser',false))return '';const c=hc[ST.indexOf(s)];return c&&c[0]?` · ${c[0]} MFH`:''};
+ const mfhTxt=s=>{if(!isTL()||!hausAn('mfh'))return '';const c=hc[ST.indexOf(s)];return c&&c[0]?` · ${c[0]} MFH`:''};
  const nav=s=>`https://www.google.com/maps/dir/?api=1&destination=${s.c[0]},${s.c[1]}&travelmode=walking`;
  const pop=s=>`<b>${esc(s.n)}</b><br>${s.a} Adressen${done.has(s.n)?' · <b style="color:#1f9d55">erledigt</b>':''}<br><a href="${nav(s)}">Hinlaufen mit Google Maps</a><br><button class="pbtn" data-n="${esc(s.n)}">${done.has(s.n)?'Wieder öffnen':'Als erledigt abhaken'}</button>`;
  function drawLayers(){layers.clearLayers();
@@ -318,7 +322,7 @@ async function openMap(town,g,back){
    const pl=L.polyline(s.l,{color:col,weight:own?6:2,opacity:own?.6:.2,lineCap:'round',dashArray:dn?'1 9':null,interactive:own}).addTo(layers);if(own)pl.bindPopup(()=>pop(s))}}
  function drawUI(){
   const adr=mine.reduce((x,s)=>x+s.a,0),dnS=mine.filter(s=>done.has(s.n)),pct=adr?Math.round(dnS.reduce((x,s)=>x+s.a,0)/adr*100):0;
-  host.querySelector('#mchip').innerHTML=`<b>${esc(townName(town))} · Gebiet ${g}</b><span>${dnS.length} von ${mine.length} Straßen · ${pct} %</span>${isTL()&&LS.get('haeuser',false)?`<span class="lg"><i class="mfh sm">M</i>${myH.filter(x=>x[2]===1).length} MFH <i class="efh"></i>${myH.filter(x=>x[2]===0).length} EFH</span>`:''}<div class="bar"><div style="width:${pct}%"></div></div>`;
+  host.querySelector('#mchip').innerHTML=`<b>${esc(townName(town))} · Gebiet ${g}</b><span>${dnS.length} von ${mine.length} Straßen · ${pct} %</span>${isTL()&&(hausAn('mfh')||hausAn('efh'))?`<span class="lg">${hausAn('mfh')?`<i class="mfh sm">M</i>${myH.filter(x=>x[2]===1).length} MFH `:''}${hausAn('efh')?`<i class="efh"></i>${myH.filter(x=>x[2]===0).length} EFH`:''}</span>`:''}<div class="bar"><div style="width:${pct}%"></div></div>`;
   let pn=host.querySelector('.mpanel');const open=host.querySelector('.sheet')?.classList.contains('on');const keep=host.querySelector('#mst')?.outerHTML;
   host.querySelectorAll('.mpanel,.sheet').forEach(x=>x.remove());
   const list=[...mine].sort((a,b)=>(done.has(a.n)-done.has(b.n))||a.n.localeCompare(b.n,'de'));
@@ -340,7 +344,7 @@ async function openMap(town,g,back){
   if(r.error&&isNetErr(r.error))return enq();
   if(r.error&&!/duplicate/i.test(r.error.message)){was?done.add(n):done.delete(n);drawLayers();drawUI();alertBox('Konnte nicht gespeichert werden: '+errText(r.error))}}
  function alertBox(t){const st=host.querySelector('#mst');if(st){st.className='status out';st.innerHTML=esc(t)}}
- if(isTL()){const hl=houseLayer(map,myH,{minZoom:15,on:false});const hb=host.querySelector('#mhaus');hausKnopf(hb,hl,map,15);if(hb){const o=hb.onclick;hb.onclick=()=>{o();drawUI()}}}
+ if(isTL())hausKnoepfe('mh',houseLayer(map,myH,{minZoom:15,on:false}),map,15,()=>drawUI());
  map.on('popupopen',e=>{const b=e.popup.getElement().querySelector('.pbtn');if(b)b.onclick=()=>{toggle(b.dataset.n);map.closePopup()}});
  drawLayers();drawUI();
  const bounds=[];mine.forEach(s=>s.l.length?s.l.forEach(l=>l.forEach(p=>bounds.push(p))):bounds.push(s.c));
@@ -419,7 +423,7 @@ async function planMapInit(ctx){
   if(sw)L.marker([sx/sw,sy/sw],{icon:L.divIcon({className:'',html:`<div class="glabel" style="background:${labelBg(cs)}">${x.g}</div>`,iconSize:[30,30],iconAnchor:[15,15]})}).addTo(map).on('click',()=>sel(x.g));
  }
  if(bounds.length)map.fitBounds(bounds,{padding:[20,20]});
- hausKnopf(document.getElementById('phaus'),houseLayer(map,HS,{minZoom:16,col:h=>G[h[3]-1]?gebCols(G[h[3]-1].who)[0]:GRAU,on:false}),map,16);
+ hausKnoepfe('ph',houseLayer(map,HS,{minZoom:16,col:h=>G[h[3]-1]?gebCols(G[h[3]-1].who)[0]:GRAU,on:false}),map,16);
  const pa=document.getElementById('pa');
  const tomorrow=(()=>{let d=addDays(TODAY,1);while(!isWork(d))d=addDays(d,1);return d})();
  const absOf=(pid,d)=>ctx.ab.find(x=>x.berater===pid&&d>=x.von&&d<=x.bis);
@@ -548,7 +552,7 @@ async function gebTab(){
  const span=ds=>{if(!ds.length)return'—';ds.sort();const f=d=>{const [y,m,dd]=d.split('-');return (+dd)+'.'+(+m)+'.'};return ds[0]===ds[ds.length-1]?f(ds[0]):f(ds[0])+'–'+f(ds[ds.length-1])};
  const total=G.reduce((s,x)=>s+x.adr,0),totWe=G.reduce((s,x)=>s+x.we,0),planned=G.filter(x=>x.who.size).length;
  tm.innerHTML=`<div class="card"><div class="pad"><div class="chips">${Object.keys(TOWNS).map(k=>`<button data-town="${k}" class="${k===t?'on':''}">${esc(TOWNS[k].name)}</button>`).join('')}</div></div>
- <h2><span>${esc(TOWNS[t].name)} · ${K} Gebiete · ${total.toLocaleString('de-DE')} Adressen · ≈ ${totWe.toLocaleString('de-DE')} WE</span><span class="mut" style="flex:none">${planned} von ${K} eingeplant</span></h2><div class="pad" style="padding-top:0">${legend(pf.data||[],new Set(G.flatMap(x=>x.wb?[...x.wb.keys()]:[])))}</div><div id="gmap"></div><div class="pad mut" style="padding-top:8px;padding-bottom:10px"><button class="btn sec sm" id="ghaus" style="margin:0 8px 6px 0">MFH/EFH einblenden</button>Grau = noch nicht geplant, farbig = Farbe des Beraters. <i class="mfh sm">M</i> Mehrfamilienhaus &nbsp; <i class="efh"></i> Einfamilienhaus – nach dem Einblenden ab näherem Hineinzoomen sichtbar. Wohnungen und Haustyp nach Zensus 2022 (Statistisches Bundesamt, 100-m-Raster) und amtlichem Kataster (LGL-BW (2026), www.lgl-bw.de), beide Datenlizenz Deutschland – Namensnennung 2.0; Gebäude zusätzlich aus OpenStreetMap.</div></div>
+ <h2><span>${esc(TOWNS[t].name)} · ${K} Gebiete · ${total.toLocaleString('de-DE')} Adressen · ≈ ${totWe.toLocaleString('de-DE')} WE</span><span class="mut" style="flex:none">${planned} von ${K} eingeplant</span></h2><div class="pad" style="padding-top:0">${legend(pf.data||[],new Set(G.flatMap(x=>x.wb?[...x.wb.keys()]:[])))}</div><div id="gmap"></div><div class="pad mut" style="padding-top:8px;padding-bottom:10px">${hausBtns('gh','btn sec sm',' style="margin:0 8px 6px 0"')}Grau = noch nicht geplant, farbig = Farbe des Beraters. <i class="mfh sm">M</i> Mehrfamilienhaus &nbsp; <i class="efh"></i> Einfamilienhaus – nach dem Einblenden ab näherem Hineinzoomen sichtbar. Wohnungen und Haustyp nach Zensus 2022 (Statistisches Bundesamt, 100-m-Raster) und amtlichem Kataster (LGL-BW (2026), www.lgl-bw.de), beide Datenlizenz Deutschland – Namensnennung 2.0; Gebäude zusätzlich aus OpenStreetMap.</div></div>
  <div class="card"><table><tr><th>Gebiet</th><th>Umfang</th><th>Häuser</th><th>Berater</th><th>Tage</th><th style="width:26%">Fortschritt</th></tr>${G.map(x=>{const pct=x.streets.length?Math.round(x.done/x.streets.length*100):0;
   return `<tr data-g="${x.g}" style="cursor:pointer"><td><span class="gdot" style="background:${labelBg(x.cs)}">${x.g}</span></td><td><b>≈ ${x.we} WE</b><br><span class="mut">${x.adr} Adr. · ${Math.max(1,Math.round(x.we/WEDAY))} Tage</span></td><td><b>${x.mfh}</b> MFH<br><span class="mut">${x.efh} EFH</span></td><td>${x.wb?[...x.wb.keys()].map(b=>`<i class="bdot" style="background:${berCol(b)}"></i>${esc(nm[b]||'?')}`).join('<br>'):'<span class="pill off">offen</span>'}</td><td>${span(x.days)}</td><td>${x.done} / ${x.streets.length} Straßen<div class="bar"><div style="width:${pct}%"></div></div></td></tr>`}).join('')}</table></div>`;
  tm.querySelector('.chips').onclick=e=>{const b=e.target.closest('button[data-town]');if(b){gebTown=b.dataset.town;tlHome('geb')}};
@@ -566,7 +570,7 @@ async function gebTab(){
   if(sw)L.marker([sx/sw,sy/sw],{icon:L.divIcon({className:'',html:`<div class="glabel" style="background:${labelBg(x.cs)}">${x.g}</div>`,iconSize:[30,30],iconAnchor:[15,15]})}).addTo(map).bindPopup(()=>pop(x));
  }
  if(bounds.length)map.fitBounds(bounds,{padding:[20,20]});
- hausKnopf(document.getElementById('ghaus'),houseLayer(map,HS,{minZoom:16,col:h=>G[h[3]-1]?G[h[3]-1].cs[0]:GRAU,on:false}),map,16);
+ hausKnoepfe('gh',houseLayer(map,HS,{minZoom:16,col:h=>G[h[3]-1]?G[h[3]-1].cs[0]:GRAU,on:false}),map,16);
  map.on('popupopen',e=>{const b=e.popup.getElement().querySelector('[data-open]');if(b)b.onclick=()=>openMap(t,+b.dataset.open,()=>tlHome('geb'));const z=e.popup.getElement().querySelector('[data-assign]');if(z)z.onclick=async()=>{planTown=t;planSel=+z.dataset.assign;await tlHome('plan');const c=document.getElementById('pmapc');if(c)c.scrollIntoView({block:'start'})}});
  tm.querySelector('table').onclick=e=>{const r=e.target.closest('tr[data-g]');if(!r)return;tm.querySelectorAll('tr.gsel').forEach(x=>x.classList.remove('gsel'));r.classList.add('gsel');const ps=gb[r.dataset.g];if(ps&&ps.length){map.fitBounds(ps,{padding:[30,30],maxZoom:17});document.getElementById('gmap').scrollIntoView({behavior:'smooth',block:'center'})}};
 }
@@ -609,7 +613,7 @@ async function planTab(){
    if(a)return `<td><button class="cell" data-day="${d}" data-p="${p.id}" style="--gc:${colOf(a.gebiet)}"><b>${esc(shortTown(a.town))} ${a.gebiet}</b>${a.part?`<small>Tag ${a.part}/${a.parts}</small>`:''}</button></td>`;
    return `<td><button class="cell empty" data-day="${d}" data-p="${p.id}" aria-label="${esc(p.name)} ${fmtD(d)} einplanen">+</button></td>`}).join('')}</tr>`).join('')}</table></div>
  <div class="pad mut" style="padding-top:8px">Feld antippen zum Ändern. Berater sehen einen Tag erst nach der Freigabe. Automatisch bekommt jedes Gebiet genau einen Berater für alle Tage; einen zweiten Berater (höchstens 2) setzt du nur von Hand dazu.</div><div class="pad" style="padding-top:0" id="pm"></div></div>`;
- html+=`<div class="card" id="pmapc"><div class="pad"><b>Gebiete auf der Karte zuweisen</b><p class="mut" style="margin:4px 0 10px">Ort wählen, Gebiet auf der Karte antippen, Berater wählen – fertig. Grau = noch nicht geplant, farbig = Farbe des Beraters.</p><div class="chips" id="pchips"></div><div id="plegend"></div><button class="btn sec sm" id="phaus" style="margin-top:10px">MFH/EFH einblenden</button></div><div id="pmap"></div><div class="pad" id="pa"><span class="mut">Tippe ein Gebiet auf der Karte an.</span></div></div>`;
+ html+=`<div class="card" id="pmapc"><div class="pad"><b>Gebiete auf der Karte zuweisen</b><p class="mut" style="margin:4px 0 10px">Ort wählen, Gebiet auf der Karte antippen, Berater wählen – fertig. Grau = noch nicht geplant, farbig = Farbe des Beraters.</p><div class="chips" id="pchips"></div><div id="plegend"></div><div style="margin-top:10px;display:flex;gap:8px">${hausBtns('ph','btn sec sm')}</div></div><div id="pmap"></div><div class="pad" id="pa"><span class="mut">Tippe ein Gebiet auf der Karte an.</span></div></div>`;
  if(open.length)html+=`<div class="card pad"><b>Offene Gebiete: ${open.length}</b> <span class="mut">(${open.reduce((x,o)=>x+o.rest,0)} Berater-Tage)</span><p class="mut" style="margin:6px 0 10px">${open.slice(0,40).map(o=>esc(TOWNS[o.t].name)+' '+o.g+(o.rest<o.need?` (${o.rest} von ${o.need} Tagen)`:'')).join(' · ')}${open.length>40?' …':''}</p>
  <button class="btn ok sm" id="fill">Offene Gebiete einplanen</button> <span class="mut">Verteilt sie ab morgen auf freie Tage der Berater, jedes Gebiet an einen Berater für alle Tage. Angefangene Gebiete bleiben beim bisherigen Berater. Ausfallzeiten und freigegebene Tage bleiben unberührt.</span></div>`;
  html+=`<details class="card"${ab.data.length?" open":""}><summary>Ausfallzeiten (${ab.data.length})</summary><div class="pad"><p class="mut" style="margin:0 0 10px">Krank, Urlaub oder ein Termin: Der Berater fällt nur für diesen Zeitraum aus. Seine Einsätze in dieser Zeit werden entfernt, danach ist er wieder normal eingeplant. Seine Gebiete erscheinen unten als „offen“ und lassen sich auf die anderen verteilen.</p>
