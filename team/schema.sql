@@ -200,3 +200,18 @@ end $$;
 
 -- Feste Kartenfarbe je Berater
 alter table public.profiles add column if not exists farbe text;
+
+-- Rückmeldung der Berater zu einzelnen Häusern (EFH / MFH mit Klingeln / kein Wohnhaus)
+create table if not exists public.hausinfo (
+  id bigserial primary key, town text not null, hkey text not null,
+  lat double precision not null, lon double precision not null,
+  typ smallint not null check (typ in (0,1,3)), we smallint check (we between 0 and 200),
+  by uuid references public.profiles on delete set null default auth.uid(),
+  at timestamptz not null default now(), unique (town, hkey));
+alter table public.hausinfo enable row level security;
+create policy hausinfo_select on public.hausinfo for select to authenticated using (public.is_active());
+create policy hausinfo_insert on public.hausinfo for insert to authenticated with check (public.is_active());
+create policy hausinfo_update on public.hausinfo for update to authenticated using (public.is_active()) with check (public.is_active());
+create policy hausinfo_delete on public.hausinfo for delete to authenticated using (public.is_tl());
+grant select, insert, update, delete on public.hausinfo to authenticated;
+grant usage, select on sequence public.hausinfo_id_seq to authenticated;
