@@ -1,0 +1,309 @@
+{
+ "quelle": "LGL-BW (2026) Datenlizenz Deutschland - Namensnennung - Version 2.0, www.lgl-bw.de",
+ "stand": "2026-12-13",
+ "orte": {
+  "boennigheim": {
+   "gebaeude": 6615,
+   "mitGeschossen": 0,
+   "nutzung": {
+    "residential": 2648,
+    "agriculture": 870,
+    "commerceAndServices": 115,
+    "industrial": 28,
+    "trade": 22,
+    "": 2537,
+    "office": 26,
+    "ancillary": 287,
+    "publicServices": 81,
+    "residenceForCommunities": 1
+   }
+  },
+  "loechgau": {
+   "gebaeude": 3687,
+   "mitGeschossen": 0,
+   "nutzung": {
+    "residential": 1653,
+    "": 1552,
+    "residenceForCommunities": 2,
+    "commerceAndServices": 47,
+    "industrial": 3,
+    "agriculture": 293,
+    "office": 12,
+    "trade": 14,
+    "publicServices": 24,
+    "ancillary": 87
+   }
+  },
+  "sinsheim": {
+   "gebaeude": 36875,
+   "mitGeschossen": 0,
+   "nutzung": {
+    "residential": 14264,
+    "commerceAndServices": 538,
+    "": 13443,
+    "agriculture": 5936,
+    "publicServices": 449,
+    "ancillary": 1648,
+    "industrial": 224,
+    "office": 154,
+    "trade": 183,
+    "residenceForCommunities": 36
+   }
+  },
+  "neuenstadt": {
+   "gebaeude": 9417,
+   "mitGeschossen": 0,
+   "nutzung": {
+    "residential": 3629,
+    "agriculture": 1240,
+    "": 3986,
+    "commerceAndServices": 128,
+    "office": 44,
+    "publicServices": 100,
+    "trade": 40,
+    "industrial": 38,
+    "ancillary": 208,
+    "residenceForCommunities": 4
+   }
+  },
+  "eberstadt": {
+   "gebaeude": 2495,
+   "mitGeschossen": 0,
+   "nutzung": {
+    "residential": 982,
+    "residenceForCommunities": 1,
+    "commerceAndServices": 26,
+    "industrial": 8,
+    "agriculture": 363,
+    "office": 5,
+    "trade": 6,
+    "": 998,
+    "publicServices": 24,
+    "ancillary": 82
+   }
+  },
+  "oedheim": {
+   "gebaeude": 4751,
+   "mitGeschossen": 0,
+   "nutzung": {
+    "ancillary": 62,
+    "residential": 2013,
+    "residenceForCommunities": 5,
+    "commerceAndServices": 55,
+    "industrial": 15,
+    "agriculture": 432,
+    "trade": 14,
+    "": 2106,
+    "publicServices": 43,
+    "office": 6
+   }
+  },
+  "neudenau": {
+   "gebaeude": 5005,
+   "mitGeschossen": 0,
+   "nutzung": {
+    "ancillary": 145,
+    "residential": 1974,
+    "agriculture": 814,
+    "": 1908,
+    "residenceForCommunities": 3,
+    "commerceAndServices": 68,
+    "industrial": 24,
+    "publicServices": 60,
+    "office": 4,
+    "trade": 5
+   }
+  },
+  "gundelsheim": {
+   "gebaeude": 11155,
+   "mitGeschossen": 0,
+   "nutzung": {
+    "ancillary": 533,
+    "residential": 4184,
+    "": 4293,
+    "residenceForCommunities": 5,
+    "commerceAndServices": 149,
+    "office": 25,
+    "agriculture": 1755,
+    "publicServices": 132,
+    "trade": 49,
+    "industrial": 30
+   }
+  },
+  "hassmersheim": {
+   "gebaeude": 9012,
+   "mitGeschossen": 0,
+   "nutzung": {
+    "agriculture": 1262,
+    "residential": 3352,
+    "ancillary": 714,
+    "commerceAndServices": 150,
+    "industrial": 14,
+    "trade": 65,
+    "": 3311,
+    "publicServices": 117,
+    "office": 23,
+    "residenceForCommunities": 4
+   }
+  },
+  "badschoenborn": {
+   "gebaeude": 12206,
+   "mitGeschossen": 0,
+   "nutzung": {
+    "residential": 4985,
+    "commerceAndServices": 176,
+    "publicServices": 110,
+    "office": 51,
+    "trade": 41,
+    "": 4339,
+    "agriculture": 2104,
+    "industrial": 8,
+    "ancillary": 384,
+    "residenceForCommunities": 8
+   }
+  },
+  "villingenschwenningen": {
+   "gebaeude": 66344,
+   "mitGeschossen": 0,
+   "nutzung": {
+    "ancillary": 5314,
+    "residential": 25177,
+    "commerceAndServices": 1577,
+    "": 27697,
+    "industrial": 407,
+    "agriculture": 4929,
+    "publicServices": 746,
+    "residenceForCommunities": 65,
+    "office": 144,
+    "trade": 288
+   }
+  },
+  "singen": {
+   "gebaeude": 28428,
+   "mitGeschossen": 0,
+   "nutzung": {
+    "residential": 11170,
+    "commerceAndServices": 639,
+    "agriculture": 2445,
+    "office": 171,
+    "": 10871,
+    "publicServices": 324,
+    "industrial": 145,
+    "ancillary": 2461,
+    "trade": 156,
+    "residenceForCommunities": 46
+   }
+  },
+  "spaichingen": {
+   "gebaeude": 9308,
+   "mitGeschossen": 0,
+   "nutzung": {
+    "residential": 3898,
+    "commerceAndServices": 133,
+    "": 3796,
+    "agriculture": 568,
+    "industrial": 49,
+    "office": 16,
+    "trade": 41,
+    "publicServices": 107,
+    "ancillary": 692,
+    "residenceForCommunities": 8
+   }
+  },
+  "fridingen": {
+   "gebaeude": 2529,
+   "mitGeschossen": 0,
+   "nutzung": {
+    "residential": 1106,
+    "": 906,
+    "commerceAndServices": 34,
+    "industrial": 5,
+    "agriculture": 206,
+    "office": 5,
+    "trade": 3,
+    "publicServices": 31,
+    "ancillary": 232,
+    "residenceForCommunities": 1
+   }
+  },
+  "rietheimweilheim": {
+   "gebaeude": 3867,
+   "mitGeschossen": 0,
+   "nutzung": {
+    "residential": 1444,
+    "publicServices": 29,
+    "": 1439,
+    "agriculture": 467,
+    "trade": 6,
+    "commerceAndServices": 27,
+    "industrial": 35,
+    "office": 14,
+    "ancillary": 406
+   }
+  },
+  "frittlingen": {
+   "gebaeude": 2505,
+   "mitGeschossen": 0,
+   "nutzung": {
+    "residential": 1010,
+    "agriculture": 294,
+    "": 920,
+    "commerceAndServices": 29,
+    "publicServices": 26,
+    "residenceForCommunities": 2,
+    "industrial": 13,
+    "office": 3,
+    "ancillary": 207,
+    "trade": 1
+   }
+  },
+  "wehingen": {
+   "gebaeude": 3975,
+   "mitGeschossen": 0,
+   "nutzung": {
+    "": 1557,
+    "agriculture": 413,
+    "publicServices": 41,
+    "residential": 1515,
+    "industrial": 23,
+    "ancillary": 352,
+    "commerceAndServices": 58,
+    "residenceForCommunities": 4,
+    "office": 5,
+    "trade": 7
+   }
+  },
+  "gosheim": {
+   "gebaeude": 3020,
+   "mitGeschossen": 0,
+   "nutzung": {
+    "ancillary": 300,
+    "residential": 1134,
+    "agriculture": 235,
+    "": 1270,
+    "residenceForCommunities": 4,
+    "commerceAndServices": 28,
+    "industrial": 8,
+    "trade": 7,
+    "publicServices": 30,
+    "office": 4
+   }
+  },
+  "wellendingen": {
+   "gebaeude": 2960,
+   "mitGeschossen": 0,
+   "nutzung": {
+    "ancillary": 221,
+    "residential": 1169,
+    "residenceForCommunities": 1,
+    "commerceAndServices": 30,
+    "agriculture": 512,
+    "industrial": 5,
+    "office": 6,
+    "trade": 5,
+    "": 983,
+    "publicServices": 28
+   }
+  }
+ }
+}
