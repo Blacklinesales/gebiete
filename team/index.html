@@ -62,7 +62,12 @@ table{width:100%;border-collapse:collapse;font-size:15px}td,th{padding:8px 10px;
 .chips{display:flex;gap:6px;flex-wrap:wrap}
 .chips button{border:1px solid var(--line);background:var(--paper);border-radius:999px;padding:7px 13px;font-weight:700;font-size:14px}
 .chips button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
-#gmap{height:min(62vh,560px);border-top:1px solid var(--line)}
+#gmap,#pmap{height:min(62vh,560px);border-top:1px solid var(--line)}
+.glabel.voll{background:#9a978f!important}
+#pa .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0}
+#pa .warn{background:#fff4e5;border-radius:10px;padding:8px 12px;margin:8px 0;color:#7a4a00}
+#pa .days{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}
+#pa .days span{background:#eef1ee;border-radius:999px;padding:3px 10px;font-weight:700;font-size:13px}
 .glabel{width:30px;height:30px;border-radius:50%;color:#fff;font-weight:800;font-size:14px;display:grid;place-items:center;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.35)}
 .gdot{display:inline-block;width:22px;height:22px;border-radius:50%;color:#fff;font-weight:800;font-size:12px;text-align:center;line-height:22px;margin-right:6px}
 tr.gsel{background:#fbf6ee}
@@ -359,6 +364,75 @@ async function tlHome(t){
 }
 
 
+
+// ---------- Plan & Freigabe: Gebiete auf der Karte zuweisen ----------
+let planMap=null,planTown=null,planSel=null;
+async function planMapInit(ctx){
+ const box=document.getElementById('pmapc');if(!box)return;
+ const t=planTown||gebTown;planTown=t;
+ document.getElementById('pchips').innerHTML=Object.keys(TOWNS).map(k=>`<button data-town="${k}" class="${k===t?'on':''}">${esc(TOWNS[k].name)}</button>`).join('');
+ document.getElementById('pchips').onclick=e=>{const b=e.target.closest('button[data-town]');if(b){planTown=b.dataset.town;planSel=null;planMapInit(ctx)}};
+ const [ST,HS]=await Promise.all([townData(t),houseData(t)]);
+ const K=TOWNS[t].sums.length;
+ const G=Array.from({length:K},(_,i)=>({g:i+1,we:(TOWNS[t].we||[])[i]||0,need:needDays(t,i),who:new Map(),cnt:0,streets:ST.filter(s=>s.t===i+1)}));
+ ctx.all.forEach(a=>{if(a.town!==t)return;const x=G[a.gebiet-1];if(!x)return;x.cnt++;(x.who.get(a.berater)||x.who.set(a.berater,[]).get(a.berater)).push(a.day)});
+ const span=ds=>{ds=[...ds].sort();const f=d=>{const [y,m,dd]=d.split('-');return (+dd)+'.'+(+m)+'.'};return ds[0]===ds[ds.length-1]?f(ds[0]):f(ds[0])+'–'+f(ds[ds.length-1])};
+ const whoTxt=x=>x.who.size?[...x.who].map(([b,ds])=>`${esc(ctx.nameOf[b]||'?')} (${span(ds)})`).join(', '):'noch offen';
+ if(planMap){planMap.remove();planMap=null}
+ const map=planMap=L.map('pmap',{scrollWheelZoom:false});
+ L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap-Mitwirkende'}).addTo(map);
+ const bounds=[],gb={},hl=L.layerGroup().addTo(map);
+ for(const x of G){gb[x.g]=[];const voll=x.cnt>=x.need,col=voll?'#9a978f':colOf(x.g);let sx=0,sy=0,sw=0;
+  for(const s of x.streets){sx+=s.c[0]*s.a;sy+=s.c[1]*s.a;sw+=s.a;
+   if(!s.l.length){L.circleMarker(s.c,{radius:6,color:col,weight:2,fillOpacity:.6}).addTo(map).on('click',()=>sel(x.g));gb[x.g].push(s.c);continue}
+   L.polyline(s.l,{color:col,weight:16,opacity:voll?.08:.14,lineCap:'round'}).addTo(map).on('click',()=>sel(x.g));
+   L.polyline(s.l,{color:col,weight:4,opacity:voll?.45:.65,lineCap:'round'}).addTo(map).on('click',()=>sel(x.g));
+   s.l.forEach(l=>l.forEach(p=>{bounds.push(p);gb[x.g].push(p)}))}
+  if(sw)L.marker([sx/sw,sy/sw],{icon:L.divIcon({className:'',html:`<div class="glabel${voll?' voll':''}" style="background:${colOf(x.g)}">${x.g}</div>`,iconSize:[30,30],iconAnchor:[15,15]})}).addTo(map).on('click',()=>sel(x.g));
+ }
+ if(bounds.length)map.fitBounds(bounds,{padding:[20,20]});
+ houseLayer(map,HS,{minZoom:16,col:h=>colOf(h[3])});
+ const pa=document.getElementById('pa');
+ const tomorrow=(()=>{let d=addDays(TODAY,1);while(!isWork(d))d=addDays(d,1);return d})();
+ const absOf=(pid,d)=>ctx.ab.find(x=>x.berater===pid&&d>=x.von&&d<=x.bis);
+ const fmt=d=>{const [y,m,dd]=d.split('-');return wdOf(d)+' '+(+dd)+'.'+(+m)+'.'};
+ const daysFor=(pid,start,n)=>{const out=[];let d=start;for(let k=0;out.length<n&&k<90;k++){if(isWork(d)&&!absOf(pid,d))out.push(d);d=addDays(d,1)}return out};
+ function sel(g){planSel=g;const x=G[g-1];hl.clearLayers();
+  for(const s of x.streets)for(const l of s.l)L.polyline(l,{color:'#151416',weight:9,opacity:.55,interactive:false}).addTo(hl);
+  const rest=Math.max(1,x.need-x.cnt),def=x.who.size?[...x.who.keys()][0]:'';
+  const start=planWeek&&planWeek>tomorrow?(()=>{let d=planWeek;while(!isWork(d))d=addDays(d,1);return d})():tomorrow;
+  pa.innerHTML=`<div style="display:flex;gap:10px;align-items:center"><span class="gdot" style="background:${colOf(g)}">${g}</span><div><b>${esc(TOWNS[t].name)} · Gebiet ${g}</b><br><span class="mut">≈ ${x.we} WE · ${x.need} Tage · ${x.streets.length} Straßen</span></div></div>
+   <p style="margin:8px 0 0">Bisher: ${whoTxt(x)}</p>
+   <div class="row"><select id="pab" class="ctl" aria-label="Berater">${ctx.plan.map(p=>`<option value="${p.id}"${p.id===def?' selected':''}>${esc(p.name)}</option>`).join('')}</select>
+   <label class="mut">ab <input type="date" id="pad" class="ctl" value="${start}"></label>
+   <label class="mut">Tage <input type="number" id="pan" class="ctl" min="1" max="10" value="${rest}" style="width:70px"></label></div>
+   <div id="pav"></div>
+   <button class="btn red" id="pago">Zuweisen und freigeben</button>
+   <p class="mut" style="margin:8px 0 0">Die Freigabe gilt für den ganzen Tag: Auch die anderen Berater sehen dann ihre Einsätze an diesen Tagen.</p>`;
+  const upd=()=>{const pid=document.getElementById('pab').value,start=document.getElementById('pad').value||tomorrow,n=Math.max(1,Math.min(10,+document.getElementById('pan').value||1));
+   const ds=daysFor(pid,start,n);const conf=ds.map(d=>ctx.A[d+'|'+pid]).filter(a=>a&&!(a.town===t&&a.gebiet===g));
+   const others=[...x.who.keys()].filter(b=>b!==pid);
+   let w='';
+   if(conf.length)w+=`<div class="warn">Überschreibt: ${conf.map(a=>`${fmt(a.day)} ${esc(shortTown(a.town))} ${a.gebiet}`).join(', ')}. Diese Tage werden wieder offen.</div>`;
+   if(others.length>=2)w+=`<div class="warn">Dieses Gebiet hat schon zwei Berater (${others.map(b=>esc(ctx.nameOf[b]||'?')).join(', ')}). Mehr als zwei geht nicht.</div>`;
+   else if(others.length===1)w+=`<div class="warn">Dann laufen zwei Berater in diesem Gebiet (mit ${esc(ctx.nameOf[others[0]]||'?')}).</div>`;
+   if(ds.length<n)w+=`<div class="warn">Nur ${ds.length} Arbeitstage gefunden.</div>`;
+   document.getElementById('pav').innerHTML=`<div class="days">${ds.map(d=>`<span>${fmt(d)}</span>`).join('')}</div>`+w;
+   const go=document.getElementById('pago');go.disabled=others.length>=2||!ds.length;return {pid,ds}};
+  pa.querySelectorAll('select,input').forEach(el=>el.oninput=el.onchange=upd);upd();
+  document.getElementById('pago').onclick=async()=>{const {pid,ds}=upd();if(!ds.length)return;const go=document.getElementById('pago');go.disabled=true;go.textContent='Speichere …';
+   let r=await sb.from('days').upsert(ds.map(d=>({day:d})),{onConflict:'day',ignoreDuplicates:true});
+   if(!r.error)r=await sb.from('assignments').upsert(ds.map((d,i)=>({day:d,berater:pid,town:t,gebiet:g,part:i+1,parts:ds.length})),{onConflict:'day,berater'});
+   if(!r.error)r=await sb.from('days').update({released:true,released_at:new Date().toISOString()}).in('day',ds);
+   if(r.error){go.disabled=false;go.textContent='Zuweisen und freigeben';return msg(document.getElementById('pav'),'err',errText(r.error))}
+   planWeek=mondayOf(ds[0]);
+   ctx.done('ok',`${TOWNS[t].name} Gebiet ${g} an ${ctx.nameOf[pid]} vergeben und freigegeben: ${ds.map(fmt).join(', ')}`);
+  };
+  pa.scrollIntoView({behavior:'smooth',block:'nearest'});
+ }
+ if(planSel&&G[planSel-1])sel(planSel);
+}
+
 // ---------- Treffpunkte: Bäcker und Supermärkte ----------
 let POI=null;
 async function treffTab(){
@@ -452,7 +526,7 @@ async function gebTab(){
  const map=gebMap=L.map('gmap',{scrollWheelZoom:false});
  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap-Mitwirkende'}).addTo(map);
  const bounds=[],gb={};
- const pop=x=>`<b>Gebiet ${x.g}</b> · ≈ ${x.we} WE · ${x.mfh} MFH, ${x.efh} EFH<br>Berater: ${x.who.size?esc([...x.who].join(', ')):'noch offen'}<br>Tage: ${span(x.days)}<br>Erledigt: ${x.done} von ${x.streets.length} Straßen<br><button class="pbtn" data-open="${x.g}">Gebietskarte öffnen</button>`;
+ const pop=x=>`<b>Gebiet ${x.g}</b> · ≈ ${x.we} WE · ${x.mfh} MFH, ${x.efh} EFH<br>Berater: ${x.who.size?esc([...x.who].join(', ')):'noch offen'}<br>Tage: ${span(x.days)}<br>Erledigt: ${x.done} von ${x.streets.length} Straßen<br><button class="pbtn" data-open="${x.g}">Gebietskarte öffnen</button> <button class="pbtn" data-assign="${x.g}">Zuweisen</button>`;
  for(const x of G){gb[x.g]=[];let sx=0,sy=0,sw=0;
   for(const s of x.streets){sx+=s.c[0]*s.a;sy+=s.c[1]*s.a;sw+=s.a;
    if(!s.l.length){L.circleMarker(s.c,{radius:5,color:colOf(x.g),weight:2,fillOpacity:.6}).addTo(map).bindPopup(()=>pop(x));gb[x.g].push(s.c);continue}
@@ -463,7 +537,7 @@ async function gebTab(){
  }
  if(bounds.length)map.fitBounds(bounds,{padding:[20,20]});
  houseLayer(map,HS,{minZoom:16,col:x=>colOf(x[3])});
- map.on('popupopen',e=>{const b=e.popup.getElement().querySelector('[data-open]');if(b)b.onclick=()=>openMap(t,+b.dataset.open,()=>tlHome('geb'))});
+ map.on('popupopen',e=>{const b=e.popup.getElement().querySelector('[data-open]');if(b)b.onclick=()=>openMap(t,+b.dataset.open,()=>tlHome('geb'));const z=e.popup.getElement().querySelector('[data-assign]');if(z)z.onclick=async()=>{planTown=t;planSel=+z.dataset.assign;await tlHome('plan');const c=document.getElementById('pmapc');if(c)c.scrollIntoView({block:'start'})}});
  tm.querySelector('table').onclick=e=>{const r=e.target.closest('tr[data-g]');if(!r)return;tm.querySelectorAll('tr.gsel').forEach(x=>x.classList.remove('gsel'));r.classList.add('gsel');const ps=gb[r.dataset.g];if(ps&&ps.length){map.fitBounds(ps,{padding:[30,30],maxZoom:17});document.getElementById('gmap').scrollIntoView({behavior:'smooth',block:'center'})}};
 }
 const gebietOptions=(()=>{let o='<option value="">— frei —</option>';for(const k in TOWNS){o+=`<optgroup label="${esc(TOWNS[k].name)}">`+TOWNS[k].sums.map((a,i)=>`<option value="${k}|${i+1}">${esc(TOWNS[k].name)} · Gebiet ${i+1} (${a} Adr.)</option>`).join('')+'</optgroup>'}return o})();
@@ -505,6 +579,7 @@ async function planTab(){
    if(a)return `<td><button class="cell" data-day="${d}" data-p="${p.id}" style="--gc:${colOf(a.gebiet)}"><b>${esc(shortTown(a.town))} ${a.gebiet}</b>${a.part?`<small>Tag ${a.part}/${a.parts}</small>`:''}</button></td>`;
    return `<td><button class="cell empty" data-day="${d}" data-p="${p.id}" aria-label="${esc(p.name)} ${fmtD(d)} einplanen">+</button></td>`}).join('')}</tr>`).join('')}</table></div>
  <div class="pad mut" style="padding-top:8px">Feld antippen zum Ändern. Berater sehen einen Tag erst nach der Freigabe. Automatisch bekommt jedes Gebiet genau einen Berater für alle Tage; einen zweiten Berater (höchstens 2) setzt du nur von Hand dazu.</div><div class="pad" style="padding-top:0" id="pm"></div></div>`;
+ html+=`<div class="card" id="pmapc"><div class="pad"><b>Gebiete auf der Karte zuweisen</b><p class="mut" style="margin:4px 0 10px">Ort wählen, Gebiet auf der Karte antippen, Berater wählen – fertig. Graue Gebiete sind schon komplett vergeben.</p><div class="chips" id="pchips"></div></div><div id="pmap"></div><div class="pad" id="pa"><span class="mut">Tippe ein Gebiet auf der Karte an.</span></div></div>`;
  if(open.length)html+=`<div class="card pad"><b>Offene Gebiete: ${open.length}</b> <span class="mut">(${open.reduce((x,o)=>x+o.rest,0)} Berater-Tage)</span><p class="mut" style="margin:6px 0 10px">${open.slice(0,40).map(o=>esc(TOWNS[o.t].name)+' '+o.g+(o.rest<o.need?` (${o.rest} von ${o.need} Tagen)`:'')).join(' · ')}${open.length>40?' …':''}</p>
  <button class="btn ok sm" id="fill">Offene Gebiete einplanen</button> <span class="mut">Verteilt sie ab morgen auf freie Tage der Berater, jedes Gebiet an einen Berater für alle Tage. Angefangene Gebiete bleiben beim bisherigen Berater. Ausfallzeiten und freigegebene Tage bleiben unberührt.</span></div>`;
  html+=`<details class="card"${ab.data.length?" open":""}><summary>Ausfallzeiten (${ab.data.length})</summary><div class="pad"><p class="mut" style="margin:0 0 10px">Krank, Urlaub oder ein Termin: Der Berater fällt nur für diesen Zeitraum aus. Seine Einsätze in dieser Zeit werden entfernt, danach ist er wieder normal eingeplant. Seine Gebiete erscheinen unten als „offen“ und lassen sich auf die anderen verteilen.</p>
@@ -517,6 +592,7 @@ async function planTab(){
  tm.innerHTML=html;
  const pm=document.getElementById('pm');
  const done=async(type,text)=>{const y=scrollY;await planTab();scrollTo(0,y);msg(document.getElementById('pm'),type,text);document.getElementById('pm').scrollIntoView({block:'center'})};
+ planMapInit({plan,all:all.data,ab:ab.data,A,nameOf,done});
  tm.onchange=async e=>{const s=e.target.closest('select[data-day]');if(!s)return;const day=s.dataset.day,p=s.dataset.p;
   };
  const setCell=async(day,p,val)=>{if(val&&!D[day]){const r0=await sb.from('days').upsert({day},{onConflict:'day',ignoreDuplicates:true});if(r0.error)return done('err',errText(r0.error))}
