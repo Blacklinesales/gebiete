@@ -240,3 +240,15 @@ create policy eigen_select on public.eigengebiete for select to authenticated us
 );
 create policy eigen_write on public.eigengebiete for all to authenticated using (public.is_tl()) with check (public.is_tl());
 grant select, insert, update, delete on public.eigengebiete to authenticated;
+
+-- Zuletzt bearbeitet: Name des Beraters direkt beim Abhaken speichern (auch für Kollegen im selben Gebiet lesbar)
+alter table public.progress add column if not exists done_name text;
+create or replace function public.set_done_name() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  new.done_name := (select name from profiles where id = new.done_by);
+  return new;
+end $$;
+drop trigger if exists progress_done_name on public.progress;
+create trigger progress_done_name before insert on public.progress for each row execute function public.set_done_name();
+update public.progress p set done_name = pr.name from public.profiles pr where pr.id = p.done_by and p.done_name is null;

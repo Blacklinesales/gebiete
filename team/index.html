@@ -25,6 +25,9 @@ button{cursor:pointer}
 .tabs button{flex:none;border:1px solid var(--line);background:none;border-radius:999px;padding:9px 16px;font-weight:700;font-size:15px}
 .tabs button.on{background:var(--red);color:#fff;border-color:var(--red)}
 main{max-width:960px;margin:0 auto;padding:12px 12px 60px}
+.last{font-size:13px;color:var(--mut);margin-top:6px;line-height:1.35}.last b{color:var(--ink,#151416)}
+.lastb{display:block;width:100%;text-align:left;background:none;border:0;padding:3px 0 0;font:inherit;font-size:12.5px;color:#5c5a55;cursor:pointer;line-height:1.3}.lastb b,.chip .lastb b{display:inline;color:#151416;font-size:inherit;font-weight:800}
+.zlabel{background:#151416;color:#fff;font-size:11px;font-weight:800;padding:3px 8px;border-radius:10px;white-space:nowrap;transform:translate(-50%,-140%);box-shadow:0 1px 4px rgba(0,0,0,.35)}
 .card{background:var(--paper);border:1px solid var(--line);border-radius:16px;margin:12px 0;overflow:hidden}
 .card h2{margin:0;font-size:16px;font-weight:800;padding:11px 14px;background:var(--soft);border-bottom:1px solid var(--line);display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .card h2 span{flex:1}
@@ -196,6 +199,12 @@ const fmtDay=d=>{const [y,m,dd]=d.split('-');const w=new Date(+y,+m-1,+dd).getDa
 const loginToEmail=l=>l.toLowerCase().trim().replace(/ä/g,'ae').replace(/ö/g,'oe').replace(/ü/g,'ue').replace(/ß/g,'ss').replace(/[^a-z0-9._-]/g,'')+'@'+DOMAIN;
 const slugName=n=>n.toLowerCase().trim().replace(/ä/g,'ae').replace(/ö/g,'oe').replace(/ü/g,'ue').replace(/ß/g,'ss').replace(/[^a-z0-9]+/g,'.').replace(/^\.|\.$/g,'');
 const townName=k=>(TOWNS[k]||{}).name||k;
+// Zuletzt bearbeitet: jüngste abgehakte Straße eines Gebiets
+const lastOf=rows=>(rows||[]).reduce((m,r)=>r&&r.done_at&&(!m||new Date(r.done_at)>new Date(m.done_at))?r:m,null);
+const whenTxt=ts=>{const d=new Date(ts),hm=d.toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'}),ds=iso(d);return (ds===TODAY?'heute':ds===addDays(TODAY,-1)?'gestern':WDS[d.getDay()]+' '+d.getDate()+'.'+(d.getMonth()+1)+'.')+', '+hm+' Uhr'};
+const werTxt=r=>r.done_by===uid?'dir':(r.done_name||'einem Kollegen');
+const lastTxt=r=>r?`<b>${esc(r.street)}</b> · von ${esc(werTxt(r))} · ${esc(whenTxt(r.done_at))}`:'';
+const lastLine=r=>`<div class="last">${r?`Zuletzt bearbeitet: ${lastTxt(r)}`:'Noch keine Straße abgehakt.'}</div>`;
 const SITE=location.origin+location.pathname;
 
 if(!window.SUPABASE_URL||!window.SUPABASE_KEY){app.innerHTML='<div class="auth"><img class="alogo" src="logo-weiss.png" alt="Blackline"><div class="acard"><h1>Teambereich</h1><p>Wird gerade eingerichtet.</p></div></div>';throw new Error('nicht eingerichtet')}
@@ -273,10 +282,13 @@ async function beraterHome(){
  if(error&&isNetErr(error)){const c=LS.get('einsaetze',null);if(c){data=c.data.filter(a=>a.day>=TODAY);error=null;note=`<div class="msg info">Offline – Stand von ${new Date(c.at).toLocaleString('de-DE',{day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'})}</div>`}}
  if(error)return msg(bm,'err',errText(error));
  if(!note)LS.set('einsaetze',{at:Date.now(),data});
+ let prs=LS.get('letzte',[]);
+ if(!note&&data.length){const r=await sb.from('progress').select('town,gebiet,street,done_by,done_name,done_at').in('town',[...new Set(data.map(a=>a.town))]);if(!r.error){prs=r.data;LS.set('letzte',prs)}}
+ const lastFor=a=>lastOf(prs.filter(p=>p.town===a.town&&p.gebiet===a.gebiet));const seen=new Set();
  if(!data.length){bm.innerHTML=`<div class="card pad"><b>Noch nichts freigegeben.</b><p class="mut" style="margin:6px 0 0">Dein Teamleiter gibt deine Einsätze frei. Schau später noch einmal rein.</p></div>`;return}
  bm.innerHTML=note+data.map(a=>`<div class="card ${a.day===TODAY?'today':''}"><h2><span>${fmtDay(a.day)}</span>${a.day===TODAY?'<span class="pill on">Heute</span>':''}</h2>
   <div class="einsatz"><div class="dot" style="background:${colOf(a.gebiet)}">${a.gebiet}</div><div class="t"><b>${esc(gLabel(a.town,a.gebiet))}</b><span class="mut">${a.part?`Tag ${a.part} von ${a.parts}`:''}</span></div>
-  <button class="btn" data-t="${esc(a.town)}" data-g="${a.gebiet}">Karte</button></div></div>`).join('');
+  <button class="btn" data-t="${esc(a.town)}" data-g="${a.gebiet}">Karte</button></div>${seen.has(a.town+'|'+a.gebiet)?'':(seen.add(a.town+'|'+a.gebiet),lastLine(lastFor(a)))}</div>`).join('');
  bm.onclick=e=>{const b=e.target.closest('button[data-t]');if(b)openMap(b.dataset.t,+b.dataset.g,beraterHome)};
 }
 
@@ -313,9 +325,10 @@ async function openMap(town,g,back){
  const host=document.createElement('div');host.id='mv';host.innerHTML='<div class="map"></div><div class="mbar"><button class="fb" id="mback">‹ Zurück</button><div class="chip" id="mchip"><b>Wird geladen …</b></div><button class="fb" id="mlay">Satellit</button>'+(isTL()?'<div class="hrow">'+hausBtns('mh','fb')+'</div>':'')+'</div>';
  document.body.appendChild(host);
  const [ST,HS]=await Promise.all([townData(town),isTL()?houseData(town):Promise.resolve([])]);
- const pk='prog-'+town+'-'+g;let {data:pr,error:pe}=await sb.from('progress').select('street').eq('town',town).eq('gebiet',g);
+ const pk='prog-'+town+'-'+g;let {data:pr,error:pe}=await sb.from('progress').select('street,done_by,done_name,done_at').eq('town',town).eq('gebiet',g);
  if(pe||!pr)pr=LS.get(pk,[]);else LS.set(pk,pr);
- queue().filter(q=>q.town===town&&q.gebiet===g).forEach(q=>{if(q.op==='add')pr.push({street:q.street});else pr=pr.filter(x=>x.street!==q.street)});
+ queue().filter(q=>q.town===town&&q.gebiet===g).forEach(q=>{if(q.op==='add')pr.push({street:q.street,done_by:uid,done_at:new Date(q.ts||Date.now()).toISOString()});else pr=pr.filter(x=>x.street!==q.street)});
+ let rows=(pr||[]).slice(),last=lastOf(rows);
  const done=new Set((pr||[]).map(x=>x.street));
  const map=L.map(host.querySelector('.map'),{zoomControl:false});
  const osm=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap-Mitwirkende'}).addTo(map);
@@ -330,16 +343,21 @@ async function openMap(town,g,back){
   for(const s of ST){const own=s.t===g,dn=own&&done.has(s.n),col=dn?'#8a9099':colOf(s.t);
    if(!s.l.length){L.circleMarker(s.c,{radius:own?8:4,color:col,weight:3,fillOpacity:own?.45:.12,opacity:own?.65:.2,interactive:own}).addTo(layers).bindPopup(()=>pop(s));continue}
    if(own&&!dn)L.polyline(s.l,{color:col,weight:20,opacity:.14,lineCap:'round',interactive:false}).addTo(layers);
-   const pl=L.polyline(s.l,{color:col,weight:own?6:2,opacity:own?.6:.2,lineCap:'round',dashArray:dn?'1 9':null,interactive:own}).addTo(layers);if(own)pl.bindPopup(()=>pop(s))}}
+   const pl=L.polyline(s.l,{color:col,weight:own?6:2,opacity:own?.6:.2,lineCap:'round',dashArray:dn?'1 9':null,interactive:own}).addTo(layers);if(own)pl.bindPopup(()=>pop(s))}
+  const ls=last&&mine.find(s=>s.n===last.street);if(ls)L.marker(ls.c,{icon:L.divIcon({className:'',html:'<div class="zlabel">Zuletzt hier</div>',iconSize:null}),interactive:false,zIndexOffset:900}).addTo(layers)}
+ const weiter=()=>{const ls=last&&mine.find(s=>s.n===last.street);const open=mine.filter(s=>!done.has(s.n));if(!open.length)return null;if(!ls)return null;let b=null,bd=1e12;for(const s of open){const d=mDist(s.c,ls.c);if(d<bd){bd=d;b=s}}return b};
+ const zoomTo=s=>{if(s)map.fitBounds(L.latLngBounds(s.l.flat().length?s.l.flat():[s.c]),{maxZoom:18,padding:[60,60]})};
  function drawUI(){
   const adr=mine.reduce((x,s)=>x+s.a,0),dnS=mine.filter(s=>done.has(s.n)),pct=adr?Math.round(dnS.reduce((x,s)=>x+s.a,0)/adr*100):0;
-  host.querySelector('#mchip').innerHTML=`<b>${esc(gLabel(town,g))}</b><span>${dnS.length} von ${mine.length} Straßen · ${pct} %</span>${isTL()&&(hausAn('mfh')||hausAn('efh'))?`<span class="lg">${hausAn('mfh')?`<i class="mfh sm">M</i>${myH.filter(x=>x[2]===1).length} MFH `:''}${hausAn('efh')?`<i class="efh"></i>${myH.filter(x=>x[2]===0).length} EFH`:''}</span>`:''}<div class="bar"><div style="width:${pct}%"></div></div>`;
+  host.querySelector('#mchip').innerHTML=`<b>${esc(gLabel(town,g))}</b><span>${dnS.length} von ${mine.length} Straßen · ${pct} %</span>${last?`<button class="lastb" id="mlast">Zuletzt: <b>${esc(last.street)}</b> · ${last.done_by===uid?'':esc(werTxt(last))+' · '}${esc(whenTxt(last.done_at))}</button>`:''}${(()=>{const w=weiter();return w?`<button class="lastb" id="mweiter" title="Nächste offene Straße anzeigen">Weiter: <b>${esc(w.n)}</b> ›</button>`:''})()}${isTL()&&(hausAn('mfh')||hausAn('efh'))?`<span class="lg">${hausAn('mfh')?`<i class="mfh sm">M</i>${myH.filter(x=>x[2]===1).length} MFH `:''}${hausAn('efh')?`<i class="efh"></i>${myH.filter(x=>x[2]===0).length} EFH`:''}</span>`:''}<div class="bar"><div style="width:${pct}%"></div></div>`;
   let pn=host.querySelector('.mpanel');const open=host.querySelector('.sheet')?.classList.contains('on');const keep=host.querySelector('#mst')?.outerHTML;
   host.querySelectorAll('.mpanel,.sheet').forEach(x=>x.remove());
   const list=[...mine].sort((a,b)=>(done.has(a.n)-done.has(b.n))||a.n.localeCompare(b.n,'de'));
   host.insertAdjacentHTML('beforeend',`<div class="mpanel"><div class="status" id="mst">Standort wird gesucht …<small>Bitte den Standortzugriff erlauben.</small></div><div class="mrow"><button class="fb dark" id="mme">Wo bin ich?</button><button class="fb" id="mls">Meine Straßen (${mine.length-dnS.length} offen)</button></div></div>
-  <div class="sheet ${open?'on':''}"><header>${dnS.length} von ${mine.length} erledigt<button class="fb" id="mcl" style="box-shadow:none;min-height:40px">Schließen</button></header><ul>${list.map(s=>`<li class="${done.has(s.n)?'dn':''}"><input type="checkbox" data-n="${esc(s.n)}" ${done.has(s.n)?'checked':''} aria-label="${esc(s.n)} erledigt"><button data-z="${esc(s.n)}">${esc(s.n)}</button><small>${s.a} Adr.${mfhTxt(s)}</small></li>`).join('')}</ul></div>`);
+  <div class="sheet ${open?'on':''}"><header>${dnS.length} von ${mine.length} erledigt<button class="fb" id="mcl" style="box-shadow:none;min-height:40px">Schließen</button></header><ul>${list.map(s=>`<li class="${done.has(s.n)?'dn':''}"><input type="checkbox" data-n="${esc(s.n)}" ${done.has(s.n)?'checked':''} aria-label="${esc(s.n)} erledigt"><button data-z="${esc(s.n)}">${esc(s.n)}</button><small>${last&&last.street===s.n?'<b>zuletzt</b> · ':''}${s.a} Adr.${mfhTxt(s)}</small></li>`).join('')}</ul></div>`);
   if(keep)host.querySelector('#mst').outerHTML=keep;
+  const lb=host.querySelector('#mlast');if(lb)lb.onclick=()=>zoomTo(mine.find(s=>s.n===last.street));
+  const wb=host.querySelector('#mweiter');if(wb)wb.onclick=()=>zoomTo(weiter());
   host.querySelector('#mme').onclick=()=>{if(pos)map.setView(pos,18)};
   host.querySelector('#mls').onclick=()=>host.querySelector('.sheet').classList.add('on');
   host.querySelector('#mcl').onclick=()=>host.querySelector('.sheet').classList.remove('on');
@@ -347,13 +365,15 @@ async function openMap(town,g,back){
   sh.onchange=e=>{const c=e.target.closest('input[data-n]');if(c)toggle(c.dataset.n)};
   sh.onclick=e=>{const b=e.target.closest('button[data-z]');if(!b)return;const s=mine.find(x=>x.n===b.dataset.z);sh.classList.remove('on');map.fitBounds(L.latLngBounds(s.l.flat().length?s.l.flat():[s.c]),{maxZoom:18,padding:[60,60]})};
  }
- async function toggle(n){const was=done.has(n);was?done.delete(n):done.add(n);drawLayers();drawUI();check();
+ async function toggle(n){const was=done.has(n);was?done.delete(n):done.add(n);
+  const prevRows=rows,prevLast=last;rows=was?rows.filter(x=>x.street!==n):[...rows.filter(x=>x.street!==n),{street:n,done_by:uid,done_name:me&&me.name,done_at:new Date().toISOString()}];last=lastOf(rows);
+  drawLayers();drawUI();check();
   LS.set(pk,[...done].map(s=>({street:s})));
   const enq=()=>{const q=queue().filter(x=>!(x.town===town&&x.gebiet===g&&x.street===n));q.push({op:was?'del':'add',town,gebiet:g,street:n,ts:Date.now()});LS.set('queue',q);offlineBadge()};
   if(!navigator.onLine)return enq();
   const r=was?await sb.from('progress').delete().eq('town',town).eq('gebiet',g).eq('street',n):await sb.from('progress').insert({town,gebiet:g,street:n,done_by:uid});
   if(r.error&&isNetErr(r.error))return enq();
-  if(r.error&&!/duplicate/i.test(r.error.message)){was?done.add(n):done.delete(n);drawLayers();drawUI();alertBox('Konnte nicht gespeichert werden: '+errText(r.error))}}
+  if(r.error&&!/duplicate/i.test(r.error.message)){was?done.add(n):done.delete(n);rows=prevRows;last=prevLast;drawLayers();drawUI();alertBox('Konnte nicht gespeichert werden: '+errText(r.error))}}
  function alertBox(t){const st=host.querySelector('#mst');if(st){st.className='status out';st.innerHTML=esc(t)}}
  if(isTL())hausKnoepfe('mh',houseLayer(map,myH,{minZoom:15,on:false}),map,15,()=>drawUI());
  map.on('popupopen',e=>{const b=e.popup.getElement().querySelector('.pbtn');if(b)b.onclick=()=>{toggle(b.dataset.n);map.closePopup()}});
@@ -631,10 +651,11 @@ async function manMapInit(ctx,t,map,pa){
   const need=Math.max(1,Math.round(x.we[0]/WEDAY)),rest=Math.max(1,need-cnt),def=w.size?[...w.keys()][0]:'';
   const span=ds=>{ds=[...ds].sort();const f=d=>{const [y,m,dd]=d.split('-');return (+dd)+'.'+(+m)+'.'};return ds[0]===ds[ds.length-1]?f(ds[0]):f(ds[0])+'–'+f(ds[ds.length-1])};
   pa.innerHTML=`<div style="display:flex;gap:10px;align-items:center"><span class="gdot" style="background:${labelBg(gebCols(w))}"></span><div><b>${esc(x.name)}</b><br><span class="mut">${EST[k].length} Straßen · ${x.sums[0]} Adressen · ≈ ${x.we[0]} WE · ${need} ${need===1?'Tag':'Tage'}</span></div></div>
-   <p style="margin:8px 0 0">Bisher: ${w.size?[...w].map(([b,ds])=>`<i class="bdot" style="background:${berCol(b)}"></i>${esc(ctx.nameOf[b]||'?')} (${span(ds)})`).join(', '):'noch nicht vergeben'}</p>
+   <div id="klast"></div><p style="margin:8px 0 0">Bisher: ${w.size?[...w].map(([b,ds])=>`<i class="bdot" style="background:${berCol(b)}"></i>${esc(ctx.nameOf[b]||'?')} (${span(ds)})`).join(', '):'noch nicht vergeben'}</p>
    ${formHtml(def,rest,[...w.keys()])}
    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn red" id="pago">Zuweisen und freigeben</button><button class="btn sec" id="mdel">Gebiet löschen</button></div>
    <p class="mut" style="margin:8px 0 0">Die Freigabe gilt für den ganzen Tag: Auch die anderen Berater sehen dann ihre Einsätze an diesen Tagen.</p>`;
+  sb.from('progress').select('street,done_by,done_name,done_at').eq('town',k).then(r=>{const el=document.getElementById('klast');if(el&&!r.error)el.innerHTML=lastLine(lastOf(r.data))+(r.data.length?`<div class="last">${r.data.length} von ${EST[k].length} Straßen erledigt</div>`:'')});
   const u=()=>{const f=formUpd(k,[...w.keys()]);document.getElementById('pago').disabled=!f.ok;return f};pa.querySelectorAll('select,input').forEach(el=>el.oninput=el.onchange=u);u();
   document.getElementById('pago').onclick=async()=>{const f=u();if(!f.ok)return;const b=document.getElementById('pago');b.disabled=true;b.textContent='Speichere …';
    const r=await vergeben(k,f.pid,f.ds);if(r.error){b.disabled=false;b.textContent='Zuweisen und freigeben';return msg(document.getElementById('pav'),'err',errText(r.error))}
@@ -708,7 +729,7 @@ async function heuteTab(){
   const st=!last?'<span class="pill">noch nicht gestartet</span>':(Date.now()-new Date(last.done_at)<3600e3?`<span class="pill on">aktiv · ${hh(last.done_at)}</span>`:`<span class="pill off">zuletzt ${hh(last.done_at)}</span>`);
   return `<div class="tile" style="--gc:${colOf(a.gebiet)}"><div class="th"><b>${esc(nm[a.berater]||'?')}</b>${st}</div>
   <div class="tg">${esc(gLabel(a.town,a.gebiet))}${a.part?` <span class="mut">· Tag ${a.part}/${a.parts}</span>`:''}</div>
-  <div class="mut">Heute ${mineToday.length} Straßen · Gebiet gesamt ${pg.length}/${streets.length} (${pct} %)</div><div class="bar"><div style="width:${pct}%"></div></div>
+  <div class="mut">Heute ${mineToday.length} Straßen · Gebiet gesamt ${pg.length}/${streets.length} (${pct} %)</div><div class="bar"><div style="width:${pct}%"></div></div>${lastLine(lastOf(pg))}
   <button class="btn sec sm" style="margin-top:10px" data-t="${a.town}" data-g="${a.gebiet}">Karte</button></div>`}).join('');
  tm.innerHTML=`<div class="kpis">${relBox(TODAY,'Heute',today)}${relBox(TM,'Morgen',tomorrow)}<div class="kpi"><span class="mut">Heute unterwegs</span><b>${today.length} von ${pf.data.filter(p=>p.planbar!==false).length}</b><span class="mut">${absent.length?absent.length+' abwesend':'niemand abwesend'}</span></div></div>
  <div id="hm"></div>
@@ -725,7 +746,7 @@ async function heuteTab(){
 async function gebTab(){
  const tm=document.getElementById('tm');
  const t=gebTown;
- const [ST,HS,as,pr,pf]=await Promise.all([townData(t),houseData(t),sb.from('assignments').select('day,berater,gebiet').eq('town',t),sb.from('progress').select('gebiet,street').eq('town',t),sb.from('profiles').select('id,name,farbe,role,planbar')]);
+ const [ST,HS,as,pr,pf]=await Promise.all([townData(t),houseData(t),sb.from('assignments').select('day,berater,gebiet').eq('town',t),sb.from('progress').select('gebiet,street,done_by,done_name,done_at').eq('town',t),sb.from('profiles').select('id,name,farbe,role,planbar')]);
  if(as.error||pr.error)return msg(tm,'err',errText(as.error||pr.error));
  const nm={};(pf.data||[]).forEach(p=>nm[p.id]=p.name);
  if(isMan(t)){const ks=Object.keys(TOWNS).filter(k=>TOWNS[k].eigen&&TOWNS[k].base===t);tm.innerHTML=`<div class="card"><div class="pad"><div class="chips">${ORTE().map(k=>`<button data-town="${k}" class="${k===t?'on':''}">${esc(TOWNS[k].name)}</button>`).join('')}</div></div></div><div class="card pad"><b>${esc(TOWNS[t].name)} teilt ihr selbst ein.</b><p class="mut" style="margin:6px 0 10px">Im Reiter „Einkreisen“ kreist du die Gebiete auf der Karte ein und vergibst sie. ${ks.length?`Bisher eingekreist: ${ks.map(k=>esc(TOWNS[k].name)).join(', ')}.`:'Bisher ist noch kein Gebiet eingekreist.'}</p><button class="btn red sm" id="gplan">Zum Reiter Einkreisen</button></div>`;tm.querySelector('.chips').onclick=e=>{const b=e.target.closest('button[data-town]');if(b){gebTown=b.dataset.town;tlHome('geb')}};document.getElementById('gplan').onclick=()=>{kreisTown=t;kreisSel=null;tlHome('kreis')};return}
@@ -734,20 +755,20 @@ async function gebTab(){
  await loadColors(pf.data||[]);
  as.data.forEach(a=>{const x=G[a.gebiet-1];if(!x)return;x.who.add(nm[a.berater]||'?');x.days.push(a.day);x.wb=x.wb||new Map();(x.wb.get(a.berater)||x.wb.set(a.berater,[]).get(a.berater)).push(a.day)});
  G.forEach(x=>{x.cs=gebCols(x.wb||new Map())});
- pr.data.forEach(p=>{const x=G[p.gebiet-1];if(x)x.done++});
+ pr.data.forEach(p=>{const x=G[p.gebiet-1];if(x){x.done++;if(!x.last||new Date(p.done_at)>new Date(x.last.done_at))x.last=p}});
  G.forEach(x=>{x.mfh=0;x.efh=0});HS.forEach(h=>{const x=G[h[3]-1];if(!x)return;if(h[2]===1)x.mfh++;else if(h[2]===0)x.efh++});
  const span=ds=>{if(!ds.length)return'—';ds.sort();const f=d=>{const [y,m,dd]=d.split('-');return (+dd)+'.'+(+m)+'.'};return ds[0]===ds[ds.length-1]?f(ds[0]):f(ds[0])+'–'+f(ds[ds.length-1])};
  const total=G.reduce((s,x)=>s+x.adr,0),totWe=G.reduce((s,x)=>s+x.we,0),planned=G.filter(x=>x.who.size).length;
  tm.innerHTML=`<div class="card"><div class="pad"><div class="chips">${ORTE().map(k=>`<button data-town="${k}" class="${k===t?'on':''}">${esc(TOWNS[k].name)}</button>`).join('')}</div></div>
  <h2><span>${esc(TOWNS[t].name)} · ${K} Gebiete · ${total.toLocaleString('de-DE')} Adressen · ≈ ${totWe.toLocaleString('de-DE')} WE</span><span class="mut" style="flex:none">${planned} von ${K} eingeplant</span></h2><div class="pad" style="padding-top:0">${legend(pf.data||[],new Set(G.flatMap(x=>x.wb?[...x.wb.keys()]:[])))}</div><div id="gmap"></div><div class="pad mut" style="padding-top:8px;padding-bottom:10px">${hausBtns('gh','btn sec sm',' style="margin:0 8px 6px 0"')}Grau = noch nicht geplant, farbig = Farbe des Beraters. <i class="mfh sm">M</i> Mehrfamilienhaus &nbsp; <i class="efh"></i> Einfamilienhaus – nach dem Einblenden ab näherem Hineinzoomen sichtbar. Wohnungen und Haustyp nach Zensus 2022 (Statistisches Bundesamt, 100-m-Raster) und amtlichem Kataster (LGL-BW (2026), www.lgl-bw.de), beide Datenlizenz Deutschland – Namensnennung 2.0; Gebäude zusätzlich aus OpenStreetMap.</div></div>
  <div class="card"><table><tr><th>Gebiet</th><th>Umfang</th><th>Häuser</th><th>Berater</th><th>Tage</th><th style="width:26%">Fortschritt</th></tr>${G.map(x=>{const pct=x.streets.length?Math.round(x.done/x.streets.length*100):0;
-  return `<tr data-g="${x.g}" style="cursor:pointer"><td><span class="gdot" style="background:${labelBg(x.cs)}">${x.g}</span></td><td><b>≈ ${x.we} WE</b><br><span class="mut">${x.adr} Adr. · ${Math.max(1,Math.round(x.we/WEDAY))} Tage</span></td><td><b>${x.mfh}</b> MFH<br><span class="mut">${x.efh} EFH</span></td><td>${x.wb?[...x.wb.keys()].map(b=>`<i class="bdot" style="background:${berCol(b)}"></i>${esc(nm[b]||'?')}`).join('<br>'):'<span class="pill off">offen</span>'}</td><td>${span(x.days)}</td><td>${x.done} / ${x.streets.length} Straßen<div class="bar"><div style="width:${pct}%"></div></div></td></tr>`}).join('')}</table></div>`;
+  return `<tr data-g="${x.g}" style="cursor:pointer"><td><span class="gdot" style="background:${labelBg(x.cs)}">${x.g}</span></td><td><b>≈ ${x.we} WE</b><br><span class="mut">${x.adr} Adr. · ${Math.max(1,Math.round(x.we/WEDAY))} Tage</span></td><td><b>${x.mfh}</b> MFH<br><span class="mut">${x.efh} EFH</span></td><td>${x.wb?[...x.wb.keys()].map(b=>`<i class="bdot" style="background:${berCol(b)}"></i>${esc(nm[b]||'?')}`).join('<br>'):'<span class="pill off">offen</span>'}</td><td>${span(x.days)}</td><td>${x.done} / ${x.streets.length} Straßen<div class="bar"><div style="width:${pct}%"></div></div>${x.last?lastLine(x.last):''}</td></tr>`}).join('')}</table></div>`;
  tm.querySelector('.chips').onclick=e=>{const b=e.target.closest('button[data-town]');if(b){gebTown=b.dataset.town;tlHome('geb')}};
  if(gebMap){gebMap.remove();gebMap=null}
  const map=gebMap=L.map('gmap',{scrollWheelZoom:false});
  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap-Mitwirkende'}).addTo(map);
  const bounds=[],gb={};
- const pop=x=>`<b>Gebiet ${x.g}</b> · ≈ ${x.we} WE · ${x.mfh} MFH, ${x.efh} EFH<br>Berater: ${x.wb?[...x.wb.keys()].map(b=>`<i class="bdot" style="background:${berCol(b)}"></i>${esc(nm[b]||'?')}`).join(', '):'noch nicht geplant'}<br>Tage: ${span(x.days)}<br>Erledigt: ${x.done} von ${x.streets.length} Straßen<br><button class="pbtn" data-open="${x.g}">Gebietskarte öffnen</button> <button class="pbtn" data-assign="${x.g}">Zuweisen</button>`;
+ const pop=x=>`<b>Gebiet ${x.g}</b> · ≈ ${x.we} WE · ${x.mfh} MFH, ${x.efh} EFH<br>Berater: ${x.wb?[...x.wb.keys()].map(b=>`<i class="bdot" style="background:${berCol(b)}"></i>${esc(nm[b]||'?')}`).join(', '):'noch nicht geplant'}<br>Tage: ${span(x.days)}<br>Erledigt: ${x.done} von ${x.streets.length} Straßen${x.last?`<br>Zuletzt: ${lastTxt(x.last)}`:''}<br><button class="pbtn" data-open="${x.g}">Gebietskarte öffnen</button> <button class="pbtn" data-assign="${x.g}">Zuweisen</button>`;
  for(const x of G){gb[x.g]=[];let sx=0,sy=0,sw=0;
   for(const s of x.streets){sx+=s.c[0]*s.a;sy+=s.c[1]*s.a;sw+=s.a;
    if(!s.l.length){L.circleMarker(s.c,{radius:5,color:x.cs[0],weight:2,fillOpacity:.6}).addTo(map).bindPopup(()=>pop(x));gb[x.g].push(s.c);continue}
@@ -894,7 +915,7 @@ async function fortTab(){
   const ST=townCache[t];const gs=[...keys.keys()].filter(k=>k.startsWith(t+'|')).map(k=>+k.split('|')[1]).sort((a,b)=>a-b);
   html+=`<div class="card"><h2><span>${esc(TOWNS[t].name)}</span></h2><table><tr><th>Gebiet</th><th>Berater</th><th style="width:45%">Straßen erledigt</th><th></th></tr>`+gs.map(g=>{
    const streets=ST.filter(s=>s.t===g),tot=streets.length,d=(doneBy[t+'|'+g]||[]).length,pct=tot?Math.round(d/tot*100):0;
-   return `<tr><td><b>${g}</b></td><td>${esc([...(keys.get(t+'|'+g)||[])].join(', '))}</td><td>${d} von ${tot} · ${pct} %<div class="bar"><div style="width:${pct}%"></div></div></td><td><button class="btn sec sm" data-t="${t}" data-g="${g}">Karte</button></td></tr>`}).join('')+`</table></div>`}
+   return `<tr><td><b>${g}</b></td><td>${esc([...(keys.get(t+'|'+g)||[])].join(', '))}</td><td>${d} von ${tot} · ${pct} %<div class="bar"><div style="width:${pct}%"></div></div>${lastLine(lastOf(doneBy[t+'|'+g]))}</td><td><button class="btn sec sm" data-t="${t}" data-g="${g}">Karte</button></td></tr>`}).join('')+`</table></div>`}
  tm.innerHTML=html;
  tm.onclick=e=>{const b=e.target.closest('button[data-t]');if(b)openMap(b.dataset.t,+b.dataset.g,()=>tlHome('fort'))};
 }
