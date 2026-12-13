@@ -97,26 +97,26 @@
    647,
    643
   ],
-  "wohneinheiten": 17548,
-  "quelle_we": "Zensus 2022"
+  "wohneinheiten": 17552,
+  "quelle_we": "Zensus 2022 + ALKIS"
  },
  "neuenstadt": {
   "name": "Neuenstadt am Kocher",
   "plz": "74196",
-  "adressen": 3048,
+  "adressen": 3042,
   "gebiete": 9,
   "je_gebiet": [
-   398,
+   394,
    405,
    324,
-   330,
+   258,
    299,
-   288,
-   375,
-   298,
+   354,
+   382,
+   295,
    331
   ],
-  "strassen": 239,
+  "strassen": 240,
   "ortsteile": [
    "Kochertürn",
    "Stein am Kocher",
@@ -137,19 +137,19 @@
    385
   ],
   "wohneinheiten": 4712,
-  "quelle_we": "Zensus 2022"
+  "quelle_we": "Zensus 2022 + ALKIS"
  },
  "eberstadt": {
   "name": "Eberstadt",
   "plz": "74246",
-  "adressen": 1040,
+  "adressen": 1044,
   "gebiete": 3,
   "je_gebiet": [
    420,
-   493,
+   497,
    127
   ],
-  "strassen": 90,
+  "strassen": 91,
   "ortsteile": [
    "Klingenhof"
   ],
@@ -160,20 +160,20 @@
    589,
    485
   ],
-  "wohneinheiten": 1577,
-  "quelle_we": "Zensus 2022"
+  "wohneinheiten": 1576,
+  "quelle_we": "Zensus 2022 + ALKIS"
  },
  "oedheim": {
   "name": "Oedheim",
   "plz": "74229",
-  "adressen": 2033,
+  "adressen": 2036,
   "gebiete": 5,
   "je_gebiet": [
    298,
    619,
-   340,
-   376,
-   400
+   345,
+   375,
+   399
   ],
   "strassen": 124,
   "ortsteile": [
@@ -188,8 +188,8 @@
    614,
    616
   ],
-  "wohneinheiten": 3100,
-  "quelle_we": "Zensus 2022"
+  "wohneinheiten": 3101,
+  "quelle_we": "Zensus 2022 + ALKIS"
  },
  "neudenau": {
   "name": "Neudenau",
@@ -218,25 +218,25 @@
    598,
    495
   ],
-  "wohneinheiten": 2518,
-  "quelle_we": "Zensus 2022"
+  "wohneinheiten": 2521,
+  "quelle_we": "Zensus 2022 + ALKIS"
  },
  "gundelsheim": {
   "name": "Gundelsheim",
   "plz": "74831",
-  "adressen": 2287,
+  "adressen": 2295,
   "gebiete": 8,
   "je_gebiet": [
-   252,
-   365,
-   391,
-   239,
-   274,
-   389,
+   253,
+   373,
+   377,
+   255,
+   271,
+   390,
    195,
-   182
+   181
   ],
-  "strassen": 196,
+  "strassen": 194,
   "ortsteile": [
    "Böttingen",
    "Obergriesheim",
@@ -256,22 +256,22 @@
    604,
    645
   ],
-  "wohneinheiten": 3552,
-  "quelle_we": "Zensus 2022"
+  "wohneinheiten": 3586,
+  "quelle_we": "Zensus 2022 + ALKIS"
  },
  "hassmersheim": {
   "name": "Haßmersheim",
   "plz": "74855",
-  "adressen": 1519,
+  "adressen": 1516,
   "gebiete": 5,
   "je_gebiet": [
    246,
-   337,
-   400,
-   344,
-   192
+   336,
+   397,
+   348,
+   189
   ],
-  "strassen": 112,
+  "strassen": 111,
   "ortsteile": [
    "Neckarmühlbach",
    "Hochhausen"
@@ -284,120 +284,120 @@
    634,
    555
   ],
-  "wohneinheiten": 2430,
-  "quelle_we": "Zensus 2022"
+  "wohneinheiten": 2439,
+  "quelle_we": "Zensus 2022 + ALKIS"
  },
  "badschoenborn": {
   "name": "Bad Schönborn",
   "plz": "76669",
-  "adressen": 3616,
+  "adressen": 3618,
   "gebiete": 11,
   "je_gebiet": [
-   379,
-   329,
-   436,
-   388,
+   376,
+   326,
+   413,
+   371,
    182,
-   265,
-   299,
-   348,
-   337,
-   363,
-   290
+   311,
+   296,
+   312,
+   375,
+   352,
+   304
   ],
-  "strassen": 211,
+  "strassen": 212,
   "ortsteile": [
    "Bad Mingolsheim",
    "Bad Langenbrücken"
   ],
   "stand": "2026-12-13",
-  "wohneinheiten": 6619,
-  "quelle_we": "Zensus 2022"
+  "wohneinheiten": 6621,
+  "quelle_we": "Zensus 2022 + ALKIS"
  },
  "villingenschwenningen": {
   "name": "Villingen-Schwenningen",
   "plz": "78048,78050,78052,78054,78056",
-  "adressen": 18547,
+  "adressen": 18540,
   "gebiete": 76,
   "je_gebiet": [
-   557,
-   425,
+   556,
+   426,
    313,
-   278,
-   213,
-   124,
-   269,
-   189,
-   262,
-   247,
-   360,
+   277,
+   212,
+   123,
+   304,
+   222,
    237,
-   140,
+   211,
+   401,
+   255,
+   111,
+   196,
+   235,
    272,
-   259,
-   249,
-   336,
-   383,
-   185,
-   265,
-   257,
-   273,
-   88,
-   185,
-   229,
-   159,
-   150,
-   248,
-   109,
-   89,
-   72,
-   297,
-   205,
-   201,
-   174,
-   268,
-   300,
-   214,
-   174,
-   150,
-   192,
-   253,
-   159,
-   240,
-   127,
-   463,
-   169,
-   334,
-   372,
-   345,
-   141,
-   202,
-   180,
-   203,
-   300,
-   239,
-   260,
-   227,
-   237,
-   213,
-   236,
-   188,
-   148,
-   279,
-   306,
-   266,
-   484,
-   273,
-   59,
-   335,
-   334,
+   344,
+   403,
+   175,
    244,
+   256,
+   256,
+   107,
+   173,
+   189,
+   145,
+   157,
+   269,
+   119,
+   90,
+   78,
+   297,
+   233,
+   173,
+   206,
+   256,
+   328,
+   180,
+   162,
+   161,
+   245,
+   291,
+   125,
+   243,
+   136,
+   457,
+   181,
+   337,
+   392,
+   307,
+   155,
+   242,
+   189,
+   216,
+   286,
+   212,
+   211,
+   267,
+   254,
+   173,
+   224,
+   192,
+   171,
+   276,
+   255,
+   266,
+   483,
+   290,
+   59,
+   336,
+   337,
+   243,
    61,
    320,
-   305,
-   448
+   306,
+   450
   ],
-  "strassen": 1234,
+  "strassen": 1253,
   "ortsteile": [
    "Villingen",
    "Tannheim",
@@ -414,57 +414,57 @@
    "Nordstetten"
   ],
   "stand": "2026-12-13",
-  "wohneinheiten": 45277,
-  "quelle_we": "Zensus 2022"
+  "wohneinheiten": 45283,
+  "quelle_we": "Zensus 2022 + ALKIS"
  },
  "singen": {
   "name": "Singen",
   "plz": "78224",
-  "adressen": 8647,
+  "adressen": 8640,
   "gebiete": 40,
   "je_gebiet": [
    308,
-   434,
+   435,
    294,
-   434,
-   393,
-   163,
-   191,
-   79,
-   73,
+   437,
+   333,
+   202,
+   184,
+   57,
+   75,
    95,
    136,
-   250,
-   196,
-   215,
-   172,
-   171,
-   218,
-   197,
-   115,
-   228,
-   128,
-   79,
-   284,
-   189,
-   155,
-   151,
-   256,
    259,
-   203,
-   171,
+   218,
+   160,
+   180,
+   153,
+   190,
+   218,
+   110,
+   213,
+   78,
+   86,
+   284,
+   204,
+   133,
+   167,
+   341,
+   259,
+   242,
    155,
-   137,
-   271,
-   196,
-   163,
-   263,
-   62,
+   182,
+   187,
+   240,
+   174,
+   164,
+   252,
+   70,
    525,
-   308,
+   310,
    330
   ],
-  "strassen": 609,
+  "strassen": 616,
   "ortsteile": [
    "Überlingen am Ried",
    "Bohlingen",
@@ -481,32 +481,32 @@
    "Beuren a. d. Aach"
   ],
   "stand": "2026-12-13",
-  "wohneinheiten": 23846,
-  "quelle_we": "Zensus 2022"
+  "wohneinheiten": 23860,
+  "quelle_we": "Zensus 2022 + ALKIS"
  },
  "spaichingen": {
   "name": "Spaichingen",
   "plz": "78549",
-  "adressen": 3429,
+  "adressen": 3428,
   "gebiete": 11,
   "je_gebiet": [
-   372,
+   347,
+   280,
+   136,
+   369,
+   427,
+   329,
+   345,
+   282,
    303,
-   109,
-   368,
-   397,
-   354,
-   311,
-   291,
-   312,
-   264,
-   348
+   240,
+   370
   ],
-  "strassen": 230,
+  "strassen": 231,
   "ortsteile": [],
   "stand": "2026-12-13",
-  "wohneinheiten": 6565,
-  "quelle_we": "Zensus 2022"
+  "wohneinheiten": 6568,
+  "quelle_we": "Zensus 2022 + ALKIS"
  },
  "fridingen": {
   "name": "Fridingen an der Donau",
@@ -514,84 +514,84 @@
   "adressen": 1154,
   "gebiete": 3,
   "je_gebiet": [
-   377,
-   382,
-   395
+   384,
+   372,
+   398
   ],
-  "strassen": 86,
+  "strassen": 84,
   "ortsteile": [],
   "stand": "2026-12-13",
   "wohneinheiten": 1612,
-  "quelle_we": "Zensus 2022"
+  "quelle_we": "Zensus 2022 + ALKIS"
  },
  "rietheimweilheim": {
   "name": "Rietheim-Weilheim",
   "plz": "78604",
-  "adressen": 892,
+  "adressen": 895,
   "gebiete": 2,
   "je_gebiet": [
-   502,
+   505,
    390
   ],
-  "strassen": 65,
+  "strassen": 66,
   "ortsteile": [
    "Weilheim",
    "Rietheim"
   ],
   "stand": "2026-12-13",
-  "wohneinheiten": 1357,
-  "quelle_we": "Zensus 2022"
+  "wohneinheiten": 1361,
+  "quelle_we": "Zensus 2022 + ALKIS"
  },
  "frittlingen": {
   "name": "Frittlingen",
   "plz": "78665",
-  "adressen": 701,
+  "adressen": 695,
   "gebiete": 2,
   "je_gebiet": [
-   372,
-   329
+   359,
+   336
   ],
-  "strassen": 57,
+  "strassen": 55,
   "ortsteile": [],
   "stand": "2026-12-13",
   "wohneinheiten": 1010,
-  "quelle_we": "Zensus 2022"
+  "quelle_we": "Zensus 2022 + ALKIS"
  },
  "wehingen": {
   "name": "Wehingen",
   "plz": "78564",
-  "adressen": 1284,
+  "adressen": 1282,
   "gebiete": 5,
   "je_gebiet": [
-   292,
-   365,
-   387,
+   285,
+   360,
+   396,
    82,
-   158
+   159
   ],
-  "strassen": 100,
+  "strassen": 95,
   "ortsteile": [
    "Harras"
   ],
   "stand": "2026-12-13",
   "wohneinheiten": 1864,
-  "quelle_we": "Zensus 2022"
+  "quelle_we": "Zensus 2022 + ALKIS"
  },
  "gosheim": {
   "name": "Gosheim",
   "plz": "78559",
-  "adressen": 1185,
+  "adressen": 1188,
   "gebiete": 3,
   "je_gebiet": [
-   439,
-   379,
-   367
+   423,
+   383,
+   382
   ],
-  "strassen": 84,
+  "strassen": 83,
   "ortsteile": [],
   "stand": "2026-12-13",
   "wohneinheiten": 1826,
-  "quelle_we": "Zensus 2022"
+  "quelle_we": "Zensus 2022 + ALKIS"
  },
  "wellendingen": {
   "name": "Wellendingen",
@@ -600,8 +600,8 @@
   "gebiete": 3,
   "je_gebiet": [
    359,
-   444,
-   305
+   443,
+   306
   ],
   "strassen": 84,
   "ortsteile": [
@@ -609,6 +609,6 @@
   ],
   "stand": "2026-12-13",
   "wohneinheiten": 1495,
-  "quelle_we": "Zensus 2022"
+  "quelle_we": "Zensus 2022 + ALKIS"
  }
 }

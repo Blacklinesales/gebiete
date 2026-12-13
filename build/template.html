@@ -58,7 +58,7 @@ for(let i=COL.length;i<K;i++)COL.push(`hsl(${Math.round((i*137.5)%360)} ${i%2?62
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const ui=document.getElementById('ui');
 const map=L.map('map',{zoomControl:false,attributionControl:true});
-const osm=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap-Mitwirkende'});
+const osm=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap-Mitwirkende · Wohnungen: Zensus 2022 (Destatis) · Gebäude: LGL-BW (2026), dl-de/by-2-0'});
 const sat=L.layerGroup([
  L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,attribution:'Luftbild © Esri'}),
  L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}',{maxZoom:19})]);
@@ -94,7 +94,7 @@ function drawLayers(){
 let HS=[],hl=L.layerGroup();fetch('houses.json').then(r=>r.ok?r.json():[]).then(j=>{HS=j;drawHouses()}).catch(()=>{});
 const mfhIcon=L.divIcon({className:'',html:'<div class="mfh">M</div>',iconSize:[16,16],iconAnchor:[8,8]});const HT=['Einfamilienhaus','Mehrfamilienhaus','Wohngebäude (Typ unbekannt)','Kein Wohnhaus (Gewerbe, Scheune)'];
 function drawHouses(){hl.clearLayers();const cv=L.canvas({padding:.5});
- for(const x of HS){if(T&&x[3]!==T)continue;const pop=`<b>${HT[x[2]]}</b>${x[6]?`<br>${x[6]} ${x[6]===1?'Wohnung':'Wohnungen'}`:''}<br><small>${x[5]===5?'Wohnungen laut Zensus 2022 – Gebäude fehlt in der Karte':x[5]===4?'nach Zensus 2022':x[5]?'geschätzt nach Gebäudegröße':'aus OpenStreetMap'}</small>`;
+ for(const x of HS){if(T&&x[3]!==T)continue;const pop=`<b>${HT[x[2]]}</b>${x[6]?`<br>${x[6]} ${x[6]===1?'Wohnung':'Wohnungen'}`:''}<br><small>${x[5]===7?'Kataster (ALKIS) + Zensus 2022':x[5]===5?'Wohnungen laut Zensus 2022 – Gebäude fehlt in der Karte':x[5]===4?'nach Zensus 2022':x[5]?'geschätzt nach Gebäudegröße':'aus OpenStreetMap'}</small>`;
   const gc=T||x[2]===3?null:COL[(x[3]-1)%COL.length];
   if(x[2]===1)L.marker([x[0],x[1]],{icon:gc?L.divIcon({className:'',html:`<div class="mfh" style="background:${gc};border-color:#fff">M</div>`,iconSize:[16,16],iconAnchor:[8,8]}):mfhIcon,keyboard:false,zIndexOffset:500}).bindPopup(pop+(gc?' · Gebiet '+x[3]:'')).addTo(hl);
   else L.circleMarker([x[0],x[1]],{renderer:cv,radius:x[2]===0?4.5:4,color:gc?'#fff':(x[2]===0?'#151416':'#8d8a85'),weight:gc?1.2:1.5,fillColor:gc||'#fff',fillOpacity:1}).bindPopup(pop+(gc?' · Gebiet '+x[3]:'')).addTo(hl)}
