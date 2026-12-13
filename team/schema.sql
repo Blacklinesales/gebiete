@@ -215,3 +215,28 @@ create policy hausinfo_update on public.hausinfo for update to authenticated usi
 create policy hausinfo_delete on public.hausinfo for delete to authenticated using (public.is_tl());
 grant select, insert, update, delete on public.hausinfo to authenticated;
 grant usage, select on sequence public.hausinfo_id_seq to authenticated;
+
+-- Selbst eingekreiste Gebiete: Orte mit "manuell" teilt der Teamleiter freihand auf der Karte ein
+-- In den Einsätzen: town = 'e' || id, gebiet = 1. town in dieser Tabelle = der Ort (z. B. oedheim)
+drop function if exists public.eigen_houses(bigint);
+drop table if exists public.eigengebiete;
+create table public.eigengebiete (
+  id bigint generated always as identity primary key,
+  town text not null,
+  name text not null,
+  poly jsonb not null,
+  streets jsonb not null,
+  adr int not null default 0,
+  we int not null default 0,
+  created_by uuid references public.profiles on delete set null default auth.uid(),
+  created_at timestamptz not null default now()
+);
+alter table public.eigengebiete enable row level security;
+create policy eigen_select on public.eigengebiete for select to authenticated using (
+  public.is_tl() or (public.is_active() and exists (
+    select 1 from public.assignments a join public.days d on d.day = a.day and d.released
+    where a.berater = auth.uid() and a.town = 'e' || eigengebiete.id
+  ))
+);
+create policy eigen_write on public.eigengebiete for all to authenticated using (public.is_tl()) with check (public.is_tl());
+grant select, insert, update, delete on public.eigengebiete to authenticated;
