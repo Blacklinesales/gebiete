@@ -63,15 +63,20 @@ table{width:100%;border-collapse:collapse;font-size:15px}td,th{padding:8px 10px;
 .chips button{border:1px solid var(--line);background:var(--paper);border-radius:999px;padding:7px 13px;font-weight:700;font-size:14px}
 .chips button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
 #gmap,#pmap{height:min(62vh,560px);border-top:1px solid var(--line)}
+main.wide{max-width:1500px}
+#kmap{height:calc(100vh - 290px);min-height:420px;border-top:1px solid var(--line)}
+.khead{display:flex;gap:14px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap}.khead>div:first-child{flex:1;min-width:260px}
+.kbtn{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+@media (min-width:1000px){#gmap,#pmap{height:min(74vh,820px)}.kgrid{display:grid;grid-template-columns:minmax(0,1fr) 400px}#ka{border-top:1px solid var(--line);border-left:1px solid var(--line);height:calc(100vh - 290px);min-height:420px;overflow:auto;box-sizing:border-box}}
 .btn.sec.on,.fb.on{background:#151416;color:#fff;border-color:#151416}
 .legend{display:flex;flex-wrap:wrap;gap:6px 14px;margin:8px 0 0;font-size:14px;font-weight:700}
 .bdot{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:5px;vertical-align:-1px}
 .legend i{display:inline-block;width:14px;height:14px;border-radius:50%;margin-right:6px;vertical-align:-2px;border:2px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.15)}
 input.bcol{width:42px;height:32px;border:0;padding:0;background:none;cursor:pointer}
-#pa .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0}
-#pa .warn{background:#fff4e5;border-radius:10px;padding:8px 12px;margin:8px 0;color:#7a4a00}
-#pa .days{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}
-#pa .days span{background:#eef1ee;border-radius:999px;padding:3px 10px;font-weight:700;font-size:13px}
+#pa .row,#ka .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0}
+#pa .warn,#ka .warn{background:#fff4e5;border-radius:10px;padding:8px 12px;margin:8px 0;color:#7a4a00}
+#pa .days,#ka .days{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}
+#pa .days span,#ka .days span{background:#eef1ee;border-radius:999px;padding:3px 10px;font-weight:700;font-size:13px}
 .glabel.wide{width:auto;height:auto;border-radius:14px;padding:3px 9px;font-size:12px;white-space:nowrap;transform:translate(-50%,-50%)}
 .leaflet-container.drawing,.leaflet-container.drawing *{cursor:crosshair!important;touch-action:none}
 #mx.on{background:#e0312b;border-color:#e0312b;color:#fff}
@@ -377,11 +382,12 @@ let gebMap=null,gebTown='boennigheim';
 async function tlHome(t){
  tab=t||tab;
  if(gebMap){gebMap.remove();gebMap=null}
+ if(kreisMap){kreisMap.remove();kreisMap=null}
  app.innerHTML=`<div class="top"><img class="tlogo" src="logo-weiss.png" alt="Blackline"><h1>Teamleitung<small>${esc(me.name)}</small></h1><a href="anleitung.html">Anleitung</a><button id="lo">Abmelden</button></div>
- <nav class="tabs"><button data-tab="heute" class="${tab==='heute'?'on':''}">Heute</button><button data-tab="plan" class="${tab==='plan'?'on':''}">Plan &amp; Freigabe</button><button data-tab="geb" class="${tab==='geb'?'on':''}">Gebiete</button><button data-tab="fort" class="${tab==='fort'?'on':''}">Fortschritt</button><button data-tab="team" class="${tab==='team'?'on':''}">Berater</button><button data-tab="treff" class="${tab==='treff'?'on':''}">Treffpunkte</button></nav><main id="tm"><p class="mut">Wird geladen …</p></main>`;
+ <nav class="tabs"><button data-tab="heute" class="${tab==='heute'?'on':''}">Heute</button><button data-tab="plan" class="${tab==='plan'?'on':''}">Plan &amp; Freigabe</button><button data-tab="geb" class="${tab==='geb'?'on':''}">Gebiete</button><button data-tab="kreis" class="${tab==='kreis'?'on':''}">Einkreisen</button><button data-tab="fort" class="${tab==='fort'?'on':''}">Fortschritt</button><button data-tab="team" class="${tab==='team'?'on':''}">Berater</button><button data-tab="treff" class="${tab==='treff'?'on':''}">Treffpunkte</button></nav><main id="tm" class="${['plan','geb','kreis'].includes(tab)?'wide':''}"><p class="mut">Wird geladen …</p></main>`;
  document.getElementById('lo').onclick=logout;
  app.querySelector('.tabs').onclick=e=>{const b=e.target.closest('button[data-tab]');if(b)tlHome(b.dataset.tab)};
- if(tab==='heute')heuteTab();else if(tab==='plan')planTab();else if(tab==='geb')gebTab();else if(tab==='fort')fortTab();else if(tab==='treff')treffTab();else teamTab();
+ if(tab==='heute')heuteTab();else if(tab==='plan')planTab();else if(tab==='geb')gebTab();else if(tab==='kreis')kreisTab();else if(tab==='fort')fortTab();else if(tab==='treff')treffTab();else teamTab();
 }
 
 
@@ -406,15 +412,9 @@ const labelBg=cs=>cs.length>1?`linear-gradient(90deg,${cs[0]} 50%,${cs[1]} 50%)`
 let planMap=null,planTown=null,planSel=null;
 async function planMapInit(ctx){
  const box=document.getElementById('pmapc');if(!box)return;
- let t=planTown||gebTown;if(isEig(t)){planSel=t;t=TOWNS[t]?TOWNS[t].base:ORTE()[0]}if(!TOWNS[t]||TOWNS[t].eigen)t=ORTE()[0];planTown=t;
- document.getElementById('pchips').innerHTML=ORTE().map(k=>`<button data-town="${k}" class="${k===t?'on':''}">${esc(TOWNS[k].name)}</button>`).join('');
+ let t=planTown||gebTown;if(!TOWNS[t]||TOWNS[t].eigen||isMan(t))t=ORTE().filter(k=>!isMan(k))[0];planTown=t;
+ document.getElementById('pchips').innerHTML=ORTE().filter(k=>!isMan(k)).map(k=>`<button data-town="${k}" class="${k===t?'on':''}">${esc(TOWNS[k].name)}</button>`).join('');
  document.getElementById('pchips').onclick=e=>{const b=e.target.closest('button[data-town]');if(b){planTown=b.dataset.town;planSel=null;planMapInit(ctx)}};
- document.getElementById('pmxw').innerHTML=isMan(t)?'<button class="btn red sm" id="mx">✎ Gebiet einkreisen</button>':'';
- if(isMan(t)){if(planMap){planMap.remove();planMap=null}
-  const map=planMap=L.map('pmap',{scrollWheelZoom:false});
-  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap-Mitwirkende'}).addTo(map);
-  document.getElementById('plegend').innerHTML=legend(ctx.everyone.filter(p=>p.planbar!==false))+`<p class="mut" style="margin:6px 0 0">${esc(TOWNS[t].name)} teilt ihr selbst ein: „Gebiet einkreisen“ antippen und mit Finger oder Maus um die Straßen fahren. Graue Straßen sind noch keinem Gebiet zugeordnet.</p>`;
-  return manMapInit(ctx,t,map,document.getElementById('pa'))}
  const [ST,HS]=await Promise.all([townData(t),houseData(t)]);
  const K=TOWNS[t].sums.length;
  const G=Array.from({length:K},(_,i)=>({g:i+1,we:(TOWNS[t].we||[])[i]||0,need:needDays(t,i),who:new Map(),cnt:0,streets:ST.filter(s=>s.t===i+1)}));
@@ -530,6 +530,29 @@ function lasso(map,onDone,onCancel){
  el.addEventListener('pointerdown',dn,true);el.addEventListener('pointermove',mv,true);el.addEventListener('pointerup',up,true);el.addEventListener('pointercancel',up,true);
  return ()=>{stop();if(line)map.removeLayer(line);if(onCancel)onCancel()}}
 
+let kreisTown=null,kreisSel=null,kreisMap=null;
+async function kreisTab(){
+ const tm=document.getElementById('tm');
+ const orte=ORTE().filter(isMan);
+ if(!orte.length){tm.innerHTML='<div class="card pad"><b>Zurzeit gibt es keinen Ort zum Selbsteinteilen.</b><p class="mut" style="margin:6px 0 0">Neue Orte, die ihr selbst einteilen wollt, werden ohne feste Gebiete eingespielt und erscheinen dann hier.</p></div>';return}
+ const t=orte.includes(kreisTown)?kreisTown:orte[0];kreisTown=t;
+ const since=iso(new Date(Date.now()-7*864e5));
+ const [pf,as,all,ab]=await Promise.all([sb.from('profiles').select('*').eq('active',true).order('name'),sb.from('assignments').select('*').gte('day',since),sb.from('assignments').select('town,gebiet,berater,day'),sb.from('absences').select('*').gte('bis',since).order('von')]);
+ if(pf.error||as.error||all.error||ab.error)return msg(tm,'err',errText(pf.error||as.error||all.error||ab.error));
+ const everyone=pf.data,plan=everyone.filter(p=>p.planbar!==false),A={},nameOf={};as.data.forEach(a=>A[a.day+'|'+a.berater]=a);everyone.forEach(p=>nameOf[p.id]=p.name);
+ await loadColors(everyone);
+ tm.innerHTML=`<div class="card"><div class="pad"><div class="khead"><div><b>Gebiete selbst einkreisen</b><p class="mut" style="margin:4px 0 0">„Gebiet einkreisen“ antippen und mit Finger oder Maus einmal um die Straßen fahren. Graue Straßen gehören noch zu keinem Gebiet. Ein eingekreistes Gebiet antippen, um es zu vergeben oder zu löschen.</p></div>
+  <div class="kbtn"><button class="btn red" id="mx">✎ Gebiet einkreisen</button>${hausBtns('kh','btn sec sm')}</div></div>
+  ${orte.length>1?`<div class="chips" id="kchips" style="margin-top:10px">${orte.map(k=>`<button data-town="${k}" class="${k===t?'on':''}">${esc(TOWNS[k].name)}</button>`).join('')}</div>`:''}
+  <div style="margin-top:8px">${legend(everyone.filter(p=>p.planbar!==false))}</div><div id="kmsg"></div></div>
+  <div class="kgrid"><div id="kmap"></div><div class="pad" id="ka"></div></div></div>`;
+ const kc=document.getElementById('kchips');if(kc)kc.onclick=e=>{const b=e.target.closest('button[data-town]');if(b){kreisTown=b.dataset.town;kreisSel=null;kreisTab()}};
+ const done=async(type,text)=>{const y=scrollY;await kreisTab();scrollTo(0,y);msg(document.getElementById('kmsg'),type,text)};
+ if(kreisMap){kreisMap.remove();kreisMap=null}
+ const map=kreisMap=L.map('kmap');
+ L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap-Mitwirkende'}).addTo(map);
+ await manMapInit({plan,all:all.data,ab:ab.data,A,nameOf,done,everyone},t,map,document.getElementById('ka'));
+}
 async function manMapInit(ctx,t,map,pa){
  const [ST,HS]=await Promise.all([townData(t),houseData(t)]);
  const keys=Object.keys(TOWNS).filter(k=>TOWNS[k].eigen&&TOWNS[k].base===t);
@@ -544,7 +567,7 @@ async function manMapInit(ctx,t,map,pa){
   const c=L.polygon(poly).getBounds().getCenter();
   L.marker(c,{icon:L.divIcon({className:'',html:`<div class="glabel wide" style="background:${labelBg(cs)}">${esc(TOWNS[k].name)}</div>`,iconSize:null,iconAnchor:[0,0]})}).addTo(map).on('click',()=>sel(k))});
  if(bounds.length)map.fitBounds(bounds,{padding:[20,20]});else map.setView([49.2,9.2],13);
- hausKnoepfe('ph',houseLayer(map,HS,{minZoom:16,on:false}),map,16);
+ hausKnoepfe('kh',houseLayer(map,HS,{minZoom:16,on:false}),map,16);
  const tomorrow=(()=>{let d=addDays(TODAY,1);while(!isWork(d))d=addDays(d,1);return d})();
  const absOf=(pid,d)=>ctx.ab.find(x=>x.berater===pid&&d>=x.von&&d<=x.bis);
  const fmt=d=>{const [y,m,dd]=d.split('-');return wdOf(d)+' '+(+dd)+'.'+(+m)+'.'};
@@ -567,12 +590,12 @@ async function manMapInit(ctx,t,map,pa){
  const vergeben=async(k,pid,ds)=>{let r=await sb.from('days').upsert(ds.map(d=>({day:d})),{onConflict:'day',ignoreDuplicates:true});
   if(!r.error)r=await sb.from('assignments').upsert(ds.map((d,i)=>({day:d,berater:pid,town:k,gebiet:1,part:i+1,parts:ds.length})),{onConflict:'day,berater'});
   if(!r.error)r=await sb.from('days').update({released:true,released_at:new Date().toISOString()}).in('day',ds);return r};
- function start(){planSel=null;hl.clearLayers();
+ function start(){kreisSel=null;hl.clearLayers();
   pa.innerHTML=`<div class="warn" style="margin:0"><b>Jetzt einkreisen:</b> Finger oder Maus auf die Karte setzen und einmal um die Straßen herumfahren, dann loslassen.</div><button class="btn sec sm" id="mxc" style="margin-top:8px">Abbrechen</button>`;
   document.getElementById('mx').classList.add('on');
   cancel=lasso(map,pts=>{cancel=null;document.getElementById('mx').classList.remove('on');neu(pts)},()=>{document.getElementById('mx').classList.remove('on');idle()});
   document.getElementById('mxc').onclick=()=>{if(cancel){const c=cancel;cancel=null;c()}};
-  document.getElementById('pmap').scrollIntoView({behavior:'smooth',block:'center'})}
+  if(innerWidth<1000)map.getContainer().scrollIntoView({behavior:'smooth',block:'center'})}
  function idle(){hl.clearLayers();pa.innerHTML=`<p class="mut" style="margin:0">${keys.length?`${keys.length} ${keys.length===1?'Gebiet':'Gebiete'} eingekreist. Gebiet antippen zum Vergeben – oder ein neues einkreisen.`:`${esc(TOWNS[t].name)} ist noch nicht eingeteilt. Kreise das erste Gebiet ein.`}</p>`}
  function neu(pts){
   const poly=pts.filter((p,i)=>i===0||mDist(p,pts[i-1])>3);
@@ -602,8 +625,8 @@ async function manMapInit(ctx,t,map,pa){
    if(r.error)return ctx.done('err',`Gebiet „${name}“ gespeichert, aber nicht vergeben: ${errText(r.error)}`);
    planWeek=mondayOf(f.ds[0]);ctx.done('ok',`„${name}“ an ${ctx.nameOf[f.pid]} vergeben und freigegeben: ${f.ds.map(fmt).join(', ')}`)};
   document.getElementById('pago').onclick=()=>save(true);document.getElementById('msave').onclick=()=>save(false);
-  pa.scrollIntoView({behavior:'smooth',block:'nearest'})}
- function sel(k){if(cancel)return;planSel=k;const x=TOWNS[k],w=who[k],cnt=[...w.values()].reduce((a,d)=>a+d.length,0);
+  if(innerWidth<1000)pa.scrollIntoView({behavior:'smooth',block:'nearest'})}
+ function sel(k){if(cancel)return;kreisSel=k;const x=TOWNS[k],w=who[k],cnt=[...w.values()].reduce((a,d)=>a+d.length,0);
   hl.clearLayers();for(const s of EST[k])for(const l of s.l)L.polyline(l,{color:'#151416',weight:9,opacity:.55,interactive:false}).addTo(hl);
   const need=Math.max(1,Math.round(x.we[0]/WEDAY)),rest=Math.max(1,need-cnt),def=w.size?[...w.keys()][0]:'';
   const span=ds=>{ds=[...ds].sort();const f=d=>{const [y,m,dd]=d.split('-');return (+dd)+'.'+(+m)+'.'};return ds[0]===ds[ds.length-1]?f(ds[0]):f(ds[0])+'–'+f(ds[ds.length-1])};
@@ -622,10 +645,10 @@ async function manMapInit(ctx,t,map,pa){
    if(!r.error)r=await sb.from('progress').delete().eq('town',k);
    if(!r.error)r=await sb.from('eigengebiete').delete().eq('id',+k.slice(1));
    if(r.error)return msg(document.getElementById('pav'),'err',errText(r.error));
-   delete TOWNS[k];delete townCache[k];planSel=null;ctx.done('ok',`„${x.name}“ gelöscht.`)};
-  pa.scrollIntoView({behavior:'smooth',block:'nearest'})}
+   delete TOWNS[k];delete townCache[k];kreisSel=null;ctx.done('ok',`„${x.name}“ gelöscht.`)};
+  if(innerWidth<1000)pa.scrollIntoView({behavior:'smooth',block:'nearest'})}
  document.getElementById('mx').onclick=()=>{if(cancel){const c=cancel;cancel=null;c()}else start()};
- if(planSel&&TOWNS[planSel]&&keys.includes(planSel)){sel(planSel);map.fitBounds(L.polygon(TOWNS[planSel].poly).getBounds(),{padding:[30,30],maxZoom:17})}else idle();
+ if(kreisSel&&TOWNS[kreisSel]&&keys.includes(kreisSel)){sel(kreisSel);map.fitBounds(L.polygon(TOWNS[kreisSel].poly).getBounds(),{padding:[30,30],maxZoom:17})}else idle();
 }
 
 // ---------- Treffpunkte: Bäcker und Supermärkte ----------
@@ -705,7 +728,7 @@ async function gebTab(){
  const [ST,HS,as,pr,pf]=await Promise.all([townData(t),houseData(t),sb.from('assignments').select('day,berater,gebiet').eq('town',t),sb.from('progress').select('gebiet,street').eq('town',t),sb.from('profiles').select('id,name,farbe,role,planbar')]);
  if(as.error||pr.error)return msg(tm,'err',errText(as.error||pr.error));
  const nm={};(pf.data||[]).forEach(p=>nm[p.id]=p.name);
- if(isMan(t)){const ks=Object.keys(TOWNS).filter(k=>TOWNS[k].eigen&&TOWNS[k].base===t);tm.innerHTML=`<div class="card"><div class="pad"><div class="chips">${ORTE().map(k=>`<button data-town="${k}" class="${k===t?'on':''}">${esc(TOWNS[k].name)}</button>`).join('')}</div></div></div><div class="card pad"><b>${esc(TOWNS[t].name)} teilt ihr selbst ein.</b><p class="mut" style="margin:6px 0 10px">Unter „Plan &amp; Freigabe“ kreist du die Gebiete auf der Karte ein und vergibst sie. ${ks.length?`Bisher eingekreist: ${ks.map(k=>esc(TOWNS[k].name)).join(', ')}.`:'Bisher ist noch kein Gebiet eingekreist.'}</p><button class="btn red sm" id="gplan">Zu Plan &amp; Freigabe</button></div>`;tm.querySelector('.chips').onclick=e=>{const b=e.target.closest('button[data-town]');if(b){gebTown=b.dataset.town;tlHome('geb')}};document.getElementById('gplan').onclick=()=>{planTown=t;planSel=null;tlHome('plan')};return}
+ if(isMan(t)){const ks=Object.keys(TOWNS).filter(k=>TOWNS[k].eigen&&TOWNS[k].base===t);tm.innerHTML=`<div class="card"><div class="pad"><div class="chips">${ORTE().map(k=>`<button data-town="${k}" class="${k===t?'on':''}">${esc(TOWNS[k].name)}</button>`).join('')}</div></div></div><div class="card pad"><b>${esc(TOWNS[t].name)} teilt ihr selbst ein.</b><p class="mut" style="margin:6px 0 10px">Im Reiter „Einkreisen“ kreist du die Gebiete auf der Karte ein und vergibst sie. ${ks.length?`Bisher eingekreist: ${ks.map(k=>esc(TOWNS[k].name)).join(', ')}.`:'Bisher ist noch kein Gebiet eingekreist.'}</p><button class="btn red sm" id="gplan">Zum Reiter Einkreisen</button></div>`;tm.querySelector('.chips').onclick=e=>{const b=e.target.closest('button[data-town]');if(b){gebTown=b.dataset.town;tlHome('geb')}};document.getElementById('gplan').onclick=()=>{kreisTown=t;kreisSel=null;tlHome('kreis')};return}
  const K=TOWNS[t].sums.length;
  const G=Array.from({length:K},(_,i)=>({g:i+1,adr:TOWNS[t].sums[i],we:(TOWNS[t].we||[])[i]||0,streets:ST.filter(s=>s.t===i+1),who:new Set(),days:[],done:0}));
  await loadColors(pf.data||[]);
@@ -777,7 +800,7 @@ async function planTab(){
    if(a)return `<td><button class="cell" data-day="${d}" data-p="${p.id}" style="--gc:${colOf(a.gebiet)}"><b>${esc(kurz(a.town,a.gebiet))}</b>${a.part?`<small>Tag ${a.part}/${a.parts}</small>`:''}</button></td>`;
    return `<td><button class="cell empty" data-day="${d}" data-p="${p.id}" aria-label="${esc(p.name)} ${fmtD(d)} einplanen">+</button></td>`}).join('')}</tr>`).join('')}</table></div>
  <div class="pad mut" style="padding-top:8px">Feld antippen zum Ändern. Berater sehen einen Tag erst nach der Freigabe. Automatisch bekommt jedes Gebiet genau einen Berater für alle Tage; einen zweiten Berater (höchstens 2) setzt du nur von Hand dazu.</div><div class="pad" style="padding-top:0" id="pm"></div></div>`;
- html+=`<div class="card" id="pmapc"><div class="pad"><b>Gebiete auf der Karte zuweisen</b><p class="mut" style="margin:4px 0 10px">Ort wählen, Gebiet auf der Karte antippen, Berater wählen – fertig. Grau = noch nicht geplant, farbig = Farbe des Beraters.</p><div class="chips" id="pchips"></div><div id="plegend"></div><div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap"><span id="pmxw" style="display:contents"></span>${hausBtns('ph','btn sec sm')}</div></div><div id="pmap"></div><div class="pad" id="pa"><span class="mut">Tippe ein Gebiet auf der Karte an.</span></div></div>`;
+ html+=`<div class="card" id="pmapc"><div class="pad"><b>Gebiete auf der Karte zuweisen</b><p class="mut" style="margin:4px 0 10px">Ort wählen, Gebiet auf der Karte antippen, Berater wählen – fertig. Grau = noch nicht geplant, farbig = Farbe des Beraters.</p><div class="chips" id="pchips"></div><div id="plegend"></div><div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap">${hausBtns('ph','btn sec sm')}</div></div><div id="pmap"></div><div class="pad" id="pa"><span class="mut">Tippe ein Gebiet auf der Karte an.</span></div></div>`;
  if(open.length)html+=`<div class="card pad"><b>Offene Gebiete: ${open.length}</b> <span class="mut">(${open.reduce((x,o)=>x+o.rest,0)} Berater-Tage)</span><p class="mut" style="margin:6px 0 10px">${open.slice(0,40).map(o=>esc(TOWNS[o.t].name)+' '+o.g+(o.rest<o.need?` (${o.rest} von ${o.need} Tagen)`:'')).join(' · ')}${open.length>40?' …':''}</p>
  <button class="btn ok sm" id="fill">Offene Gebiete einplanen</button> <span class="mut">Verteilt sie ab morgen auf freie Tage der Berater, jedes Gebiet an einen Berater für alle Tage. Angefangene Gebiete bleiben beim bisherigen Berater. Ausfallzeiten und freigegebene Tage bleiben unberührt.</span></div>`;
  html+=`<details class="card"${ab.data.length?" open":""}><summary>Ausfallzeiten (${ab.data.length})</summary><div class="pad"><p class="mut" style="margin:0 0 10px">Krank, Urlaub oder ein Termin: Der Berater fällt nur für diesen Zeitraum aus. Seine Einsätze in dieser Zeit werden entfernt, danach ist er wieder normal eingeplant. Seine Gebiete erscheinen unten als „offen“ und lassen sich auf die anderen verteilen.</p>
