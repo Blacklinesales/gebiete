@@ -25,6 +25,10 @@ button{cursor:pointer}
 .tabs button{flex:none;border:1px solid var(--line);background:none;border-radius:999px;padding:9px 16px;font-weight:700;font-size:15px}
 .tabs button.on{background:var(--red);color:#fff;border-color:var(--red)}
 main{max-width:960px;margin:0 auto;padding:12px 12px 60px}
+.hero .hrow1{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.htitle{font-size:22px;font-weight:800;margin-top:6px;line-height:1.2}
+.hmap{height:210px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);cursor:pointer}
+.btn.big{width:100%;min-height:56px;font-size:18px;margin-top:12px;border-radius:14px}
+h3.sub{margin:18px 4px 8px;font-size:15px;color:var(--mut)}
 .last{font-size:13px;color:var(--mut);margin-top:6px;line-height:1.35}.last b{color:var(--ink,#151416)}
 .lastb{display:block;width:100%;text-align:left;background:none;border:0;padding:3px 0 0;font:inherit;font-size:12.5px;color:#5c5a55;cursor:pointer;line-height:1.3}.lastb b,.chip .lastb b{display:inline;color:#151416;font-size:inherit;font-weight:800}
 .zlabel{background:#151416;color:#fff;font-size:11px;font-weight:800;padding:3px 8px;border-radius:10px;white-space:nowrap;transform:translate(-50%,-140%);box-shadow:0 1px 4px rgba(0,0,0,.35)}
@@ -82,7 +86,8 @@ input.bcol{width:42px;height:32px;border:0;padding:0;background:none;cursor:poin
 #pa .days span,#ka .days span{background:#eef1ee;border-radius:999px;padding:3px 10px;font-weight:700;font-size:13px}
 .glabel.wide{width:auto;height:auto;border-radius:14px;padding:3px 9px;font-size:12px;white-space:nowrap;transform:translate(-50%,-50%)}
 .leaflet-container.drawing,.leaflet-container.drawing *{cursor:crosshair!important;touch-action:none}
-#mx.on{background:#e0312b;border-color:#e0312b;color:#fff}
+#mx.on,.btn.on{background:#e0312b;border-color:#e0312b;color:#fff}
+.btn.wa{background:#1f9d55;border-color:#1f9d55;color:#fff;text-decoration:none;display:inline-flex;align-items:center;gap:6px}.btn.wa::before{content:'';width:14px;height:14px;background:no-repeat center/contain url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='white' d='M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.3 14.1c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.3-.7-2.8-1.1-4.5-3.9-4.7-4.1-.1-.2-1.1-1.5-1.1-2.8s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.8 2c.1.1.1.3 0 .5l-.3.5-.4.4c-.1.1-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.1 1 2.1 1.3 2.4 1.5.3.1.5.1.6-.1l.9-1c.2-.3.4-.2.6-.1l1.9.9c.3.1.5.2.5.3.1.2.1.7-.1 1.3z'/%3E%3C/svg%3E")}
 .glabel{width:30px;height:30px;border-radius:50%;color:#fff;font-weight:800;font-size:14px;display:grid;place-items:center;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.35)}
 .gdot{display:inline-block;width:22px;height:22px;border-radius:50%;color:#fff;font-weight:800;font-size:12px;text-align:center;line-height:22px;margin-right:6px}
 tr.gsel{background:#fbf6ee}
@@ -96,6 +101,15 @@ tr.gsel{background:#fbf6ee}
 .wk{display:flex;align-items:center;gap:10px;padding:12px 14px;flex-wrap:wrap;border-bottom:1px solid var(--line)}
 .wk div b{display:block;font-size:18px;font-weight:800;line-height:1.1}.wk div span{font-size:13px;color:var(--mut)}
 .scroll{overflow-x:auto}
+@media (max-width:760px){.wgrid{display:none}}
+.dview{display:none}@media (max-width:760px){.dview{display:block}}
+.dchips{display:flex;gap:6px;padding:10px 12px;overflow-x:auto;border-top:1px solid var(--line)}
+.dchips button{flex:1 0 auto;min-width:52px;border:1px solid var(--line);background:var(--paper);border-radius:12px;padding:6px 8px;display:flex;flex-direction:column;align-items:center;font:inherit;font-size:12px;color:var(--mut);position:relative}
+.dchips button b{font-size:15px;color:var(--ink,#151416)}.dchips button.on{background:#151416;border-color:#151416;color:#fff}.dchips button.on b{color:#fff}.dchips button.tday:not(.on){border-color:var(--red)}
+.dchips button i{position:absolute;top:2px;right:5px;font-style:normal;color:#1f9d55;font-weight:800}.dchips button.on i{color:#7ee2a8}
+.dhead{display:flex;gap:8px;align-items:center;padding:8px 12px;background:var(--soft);border-top:1px solid var(--line)}.dhead .rel{margin-top:0}
+.drow{display:flex;align-items:center;gap:10px;padding:6px 12px;border-top:1px solid var(--line)}.drow>b{width:70px;flex:none}.drow .cell{flex:1}.drow .cab{flex:1;text-align:left}
+.rel.wa{color:#1f9d55;border-color:#bfe5cc;display:block;margin:4px auto 0}.dhead .rel.wa{margin:0}
 table.grid{border-collapse:separate;border-spacing:0;min-width:640px;font-size:14px}
 table.grid th{background:var(--soft);font-size:13px;color:var(--ink);text-align:center;padding:8px 4px;border-top:0;white-space:nowrap}
 table.grid th.tday{background:#fbe3e5}
@@ -274,6 +288,7 @@ function showSetup(){
 function showClaim(){showSetup()}
 
 // ---------- Berater ----------
+let heroMap=null;
 async function beraterHome(){
  app.innerHTML=`<div class="top"><img class="tlogo" src="logo-weiss.png" alt="Blackline"><h1>Hallo ${esc(me.name)}<small>Deine freigegebenen Einsätze</small></h1><button id="lo">Abmelden</button></div><main id="bm"><p class="mut">Wird geladen …</p></main>`;
  document.getElementById('lo').onclick=logout;
@@ -286,16 +301,38 @@ async function beraterHome(){
  if(!note&&data.length){const r=await sb.from('progress').select('town,gebiet,street,done_by,done_name,done_at').in('town',[...new Set(data.map(a=>a.town))]);if(!r.error){prs=r.data;LS.set('letzte',prs)}}
  const lastFor=a=>lastOf(prs.filter(p=>p.town===a.town&&p.gebiet===a.gebiet));const seen=new Set();
  if(!data.length){bm.innerHTML=`<div class="card pad"><b>Noch nichts freigegeben.</b><p class="mut" style="margin:6px 0 0">Dein Teamleiter gibt deine Einsätze frei. Schau später noch einmal rein.</p></div>`;return}
- bm.innerHTML=note+data.map(a=>`<div class="card ${a.day===TODAY?'today':''}"><h2><span>${fmtDay(a.day)}</span>${a.day===TODAY?'<span class="pill on">Heute</span>':''}</h2>
+ const hero=data.find(a=>a.day===TODAY)||data[0],heute=hero.day===TODAY,rest=data.filter(a=>a!==hero);
+ const hLast=lastFor(hero);seen.add(hero.town+'|'+hero.gebiet);
+ bm.innerHTML=note+`<div class="card hero"><div class="pad"><div class="hrow1">${heute?'<span class="pill on">Heute</span>':`<span class="pill">Nächster Einsatz · ${fmtDay(hero.day)}</span>`}${hero.part?`<span class="mut">Tag ${hero.part} von ${hero.parts}</span>`:''}</div><div class="htitle">${esc(gLabel(hero.town,hero.gebiet))}</div></div>
+  <div id="hmap" class="hmap"></div>
+  <div class="pad">${lastLine(hLast)}<div id="hweiter"></div><button class="btn red big" id="hstart">${heute?'Heute starten':'Karte ansehen'}</button></div></div>`
+  +(rest.length?`<h3 class="sub">Weitere Einsätze</h3>`:'')+rest.map(a=>`<div class="card ${a.day===TODAY?'today':''}"><h2><span>${fmtDay(a.day)}</span>${a.day===TODAY?'<span class="pill on">Heute</span>':''}</h2>
   <div class="einsatz"><div class="dot" style="background:${colOf(a.gebiet)}">${a.gebiet}</div><div class="t"><b>${esc(gLabel(a.town,a.gebiet))}</b><span class="mut">${a.part?`Tag ${a.part} von ${a.parts}`:''}</span></div>
   <button class="btn" data-t="${esc(a.town)}" data-g="${a.gebiet}">Karte</button></div>${seen.has(a.town+'|'+a.gebiet)?'':(seen.add(a.town+'|'+a.gebiet),lastLine(lastFor(a)))}</div>`).join('');
+ const los=()=>openMap(hero.town,hero.gebiet,beraterHome);document.getElementById('hstart').onclick=los;
+ (async()=>{const box=document.getElementById('hmap');try{
+  const ST=await townData(hero.town),mine=ST.filter(s=>s.t===hero.gebiet);if(!mine.length||!box.isConnected)throw 0;
+  const done=new Set(prs.filter(p=>p.town===hero.town&&p.gebiet===hero.gebiet).map(p=>p.street));
+  if(heroMap){try{heroMap.remove()}catch(e){}}
+  const m=heroMap=L.map(box,{zoomSnap:.25,zoomControl:false,dragging:false,scrollWheelZoom:false,doubleClickZoom:false,boxZoom:false,keyboard:false,touchZoom:false,tap:false});
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(m);m.attributionControl.setPrefix(false);
+  const col=colOf(hero.gebiet),b=[];
+  for(const s of mine){const dn=done.has(s.n);if(!s.l.length){L.circleMarker(s.c,{radius:5,color:dn?'#8a9099':col,weight:3,fillOpacity:.4}).addTo(m);b.push(s.c);continue}
+   L.polyline(s.l,{color:dn?'#8a9099':col,weight:dn?3:5,opacity:dn?.7:.8,dashArray:dn?'1 7':null,lineCap:'round'}).addTo(m);s.l.forEach(l=>l.forEach(p=>b.push(p)))}
+  const ls=hLast&&mine.find(s=>s.n===hLast.street);
+  if(ls)L.marker(ls.c,{icon:L.divIcon({className:'',html:'<div class="zlabel">Zuletzt hier</div>',iconSize:null}),interactive:false}).addTo(m);
+  if(b.length)m.fitBounds(b,{padding:[18,18]});m.on('click',los);
+  const open=mine.filter(s=>!done.has(s.n));let w=null;
+  if(ls&&open.length){let bd=1e12;for(const s of open){const d=mDist(s.c,ls.c);if(d<bd){bd=d;w=s}}}
+  document.getElementById('hweiter').innerHTML=`<div class="last">${w?`Weiter bei: <b>${esc(w.n)}</b> · `:''}${open.length} von ${mine.length} Straßen offen</div>`;
+ }catch(e){if(box&&box.isConnected)box.remove()}})();
  bm.onclick=e=>{const b=e.target.closest('button[data-t]');if(b)openMap(b.dataset.t,+b.dataset.g,beraterHome)};
 }
 
 // ---------- Karte ----------
 const townCache={};
 const houseCache={};
-async function houseData(k){if(isEig(k)){if(!houseCache[k]){const T=TOWNS[k],[BS,BH,ES]=await Promise.all([townData(T.base),houseData(T.base),townData(k)]);const ix={};ES.forEach((s,i)=>ix[s.n]=i);houseCache[k]=BH.filter(x=>x[2]!==3&&inPoly([x[0],x[1]],T.poly)&&BS[x[4]]&&ix[BS[x[4]].n]!==undefined).map(x=>{const y=x.slice();y[3]=1;y[4]=ix[BS[x[4]].n];return y})}return houseCache[k]}
+async function houseData(k){if(isEig(k)){if(!houseCache[k]){const T=TOWNS[k],[BS,BH]=await Promise.all([townData(T.base),houseData(T.base)]);let ES=await townData(k);if(!ES.some(s=>s.h))ES=ensureH(ES,T.poly,BS,BH);const out=[];ES.forEach((s,i)=>(s.h||[]).forEach(j=>{const x=BH[j];if(x){const y=x.slice();y[3]=1;y[4]=i;out.push(y)}}));houseCache[k]=out}return houseCache[k]}
  if(!houseCache[k]){try{const r=await fetch(TOWNS[k].path.replace('data.json','houses.json')+'?v='+(window.DATA_V||''));houseCache[k]=r.ok?await r.json():[]}catch(e){houseCache[k]=[]}}return houseCache[k]}
 const HTYP=['Einfamilienhaus','Mehrfamilienhaus','Wohngebäude (Typ unbekannt)','Kein Wohnhaus (Gewerbe, Scheune)'];
 const mfhIcon=L.divIcon({className:'',html:'<div class="mfh">M</div>',iconSize:[16,16],iconAnchor:[8,8]});
@@ -518,22 +555,35 @@ function clipLines(lines,inside){const out=[];
   push()}
  return out}
 const lenOf=ls=>ls.reduce((x,l)=>x+l.reduce((y,p,i)=>i?y+mDist(l[i-1],p):0,0),0);
-// Straßen und Häuser eines Ortes, die im eingekreisten Bereich liegen (ohne Teile, die schon zu einem anderen Gebiet gehören)
-function auswahl(ST,HS,poly,andere){
- const inside=p=>inPoly(p,poly)&&!andere.some(o=>inPoly(p,o));
+// Straßenstücke und Häuser, die schon zu einem eingekreisten Gebiet gehören
+const ringsOf=p=>!p||!p.length?[]:Array.isArray(p[0][0])?p:[p];
+function belegt(list){const L={},H=new Set();for(const sts of list)for(const s of sts||[]){(L[s.n]=L[s.n]||[]).push(...s.l);(s.h||[]).forEach(j=>H.add(j))}return {L,H}}
+const segD=(p,a,b)=>{const kx=Math.cos(p[0]*Math.PI/180)*111320,ky=110540;const ax=(a[1]-p[1])*kx,ay=(a[0]-p[0])*ky,bx=(b[1]-p[1])*kx,by=(b[0]-p[0])*ky;const dx=bx-ax,dy=by-ay,l=dx*dx+dy*dy;let u=l?-(ax*dx+ay*dy)/l:0;u=Math.max(0,Math.min(1,u));return Math.hypot(ax+u*dx,ay+u*dy)};
+const nahe=(q,ls)=>{if(!ls)return false;for(const l of ls)for(let i=1;i<l.length;i++)if(segD(q,l[i-1],l[i])<5)return true;return false};
+function neuRechnen(s,HS){const h=s.h||[];const longest=s.l.slice().sort((x,y)=>lenOf([y])-lenOf([x]))[0];
+ return {n:s.n,l:s.l,h,a:h.length,we:h.reduce((x,j)=>x+((HS[j]&&HS[j][6])||1),0),c:longest?longest[Math.floor(longest.length/2)]:(h.length&&HS[h[0]]?[HS[h[0]][0],HS[h[0]][1]]:s.c)}}
+function mergeSt(cur,add,HS){const by=new Map(cur.map(s=>[s.n,{...s,l:s.l.slice(),h:s.h.slice()}]));
+ for(const s of add){const e=by.get(s.n);if(e){e.l.push(...s.l);e.h=[...new Set([...e.h,...s.h])];by.set(s.n,neuRechnen(e,HS))}else by.set(s.n,s)}
+ return [...by.values()].sort((a,b)=>a.n.localeCompare(b.n,'de'))}
+// Straßen und Häuser im Bereich (inside), ohne schon vergebene (B); nur = nur diese Straße
+function auswahl(ST,HS,inside,B,nur){
  const by=new Map();let doppelt=0;
- const hs=HS.filter(x=>x[2]!==3&&inside([x[0],x[1]]));
- const perSt={};hs.forEach(x=>{const c=perSt[x[4]]=perSt[x[4]]||{a:0,we:0,pts:[]};c.a++;c.we+=x[6]||1;c.pts.push([x[0],x[1]])});
- ST.forEach((s,i)=>{const l=clipLines(s.l,inside),h=perSt[i];
-  const teil=s.l.length?clipLines(s.l,p=>inPoly(p,poly)):[];if(lenOf(teil)>lenOf(l)+20)doppelt++;
-  if(lenOf(l)<20&&!h)return;
-  if(!s.l.length&&!inside(s.c)&&!h)return;
-  const longest=l.slice().sort((x,y)=>y.length-x.length)[0];
-  const c=longest?longest[Math.floor(longest.length/2)]:h?h.pts[0]:s.c;
-  const e=by.get(s.n);
-  if(e){e.l.push(...l);e.a+=h?h.a:0;e.we+=h?h.we:0}else by.set(s.n,{n:s.n,a:h?h.a:0,we:h?h.we:0,c,l})});
- const streets=[...by.values()];
- return {streets:streets.map(s=>({n:s.n,a:s.a,c:s.c,l:s.l})),adr:streets.reduce((x,s)=>x+s.a,0),we:streets.reduce((x,s)=>x+s.we,0),doppelt,hs}}
+ const perSt={};HS.forEach((x,j)=>{if(x[2]===3||B.H.has(j)||!ST[x[4]]||(nur&&ST[x[4]].n!==nur)||!inside([x[0],x[1]]))return;(perSt[x[4]]=perSt[x[4]]||[]).push(j)});
+ ST.forEach((s,i)=>{if(nur&&s.n!==nur)return;const own=B.L[s.n];const l=clipLines(s.l,q=>inside(q)&&!nahe(q,own)),h=perSt[i]||[];
+  if(!nur&&own&&s.l.length&&lenOf(clipLines(s.l,inside))>lenOf(l)+20)doppelt++;
+  if(lenOf(l)<20&&!h.length){if(s.l.length||own||!(nur||inside(s.c)))return}
+  const e=by.get(s.n);if(e){e.l.push(...l);e.h.push(...h)}else by.set(s.n,{n:s.n,l,h:h.slice(),c:s.c})});
+ const streets=[...by.values()].map(s=>neuRechnen(s,HS)).filter(s=>lenOf(s.l)>=20||s.h.length||!s.l.length);
+ return {streets,adr:streets.reduce((x,s)=>x+s.a,0),we:streets.reduce((x,s)=>x+s.we,0),doppelt}}
+// Ältere Gebiete ohne Hausliste: Häuser über den eingekreisten Bereich zuordnen
+function ensureH(sts,poly,ST,HS){const rs=ringsOf(poly),ix={};sts.forEach((s,i)=>ix[s.n]=i);const hs=sts.map(()=>[]);
+ HS.forEach((x,j)=>{if(x[2]===3||!ST[x[4]])return;const i=ix[ST[x[4]].n];if(i===undefined||!rs.some(r=>inPoly([x[0],x[1]],r)))return;hs[i].push(j)});
+ return sts.map((s,i)=>neuRechnen({...s,h:hs[i]},HS))}
+// WhatsApp
+const waLink=t=>'https://wa.me/?text='+encodeURIComponent(t);
+const fmtLang=d=>{const [y,m,dd]=d.split('-');return wdOf(d)+' '+(+dd)+'.'+(+m)+'.'};
+const einsatzText=(name,gebiet,ds)=>`Hallo ${String(name||'').split(' ')[0]}, dein Einsatz ist freigegeben:\n*${gebiet}*${ds&&ds.length?'\n'+ds.map(fmtLang).join(', '):''}\n\nKarte und Straßen in der Blackline-App: ${SITE}`;
+const waKnopf=(name,text)=>`<a class="btn wa sm" href="${waLink(text)}" target="_blank" rel="noopener">WhatsApp an ${esc(String(name||'').split(' ')[0])}</a>`;
 // Freihand zeichnen: Finger oder Maus gedrückt halten und um die Straßen fahren
 function lasso(map,onDone,onCancel){
  const el=map.getContainer();const was={d:map.dragging.enabled(),t:map.touchZoom.enabled(),z:map.doubleClickZoom.enabled()};
@@ -544,7 +594,7 @@ function lasso(map,onDone,onCancel){
  const mv=e=>{if(!down||e.pointerId!==pid)return;const p=ll(e),q=pts[pts.length-1],a=map.latLngToContainerPoint(p),b=map.latLngToContainerPoint(q);if(a.distanceTo(b)<4)return;pts.push(p);line.setLatLngs(pts);e.preventDefault();e.stopPropagation()};
  const up=e=>{if(!down)return;down=false;e.preventDefault();e.stopPropagation();
   if(pts.length<8){if(line)map.removeLayer(line);line=null;toast('Zu klein – einmal ganz um die Straßen herumfahren');return}
-  stop();if(line)map.removeLayer(line);onDone(pts)};
+  stop();if(line)map.removeLayer(line);const eat=ev=>{ev.stopPropagation();ev.preventDefault()};el.addEventListener('click',eat,true);setTimeout(()=>el.removeEventListener('click',eat,true),400);onDone(pts)};
  const stop=()=>{el.removeEventListener('pointerdown',dn,true);el.removeEventListener('pointermove',mv,true);el.removeEventListener('pointerup',up,true);el.removeEventListener('pointercancel',up,true);
   el.classList.remove('drawing');if(was.d)map.dragging.enable();if(was.t)map.touchZoom.enable();if(was.z)map.doubleClickZoom.enable()};
  el.addEventListener('pointerdown',dn,true);el.addEventListener('pointermove',mv,true);el.addEventListener('pointerup',up,true);el.addEventListener('pointercancel',up,true);
@@ -567,7 +617,7 @@ async function kreisTab(){
   <div style="margin-top:8px">${legend(everyone.filter(p=>p.planbar!==false))}</div><div id="kmsg"></div></div>
   <div class="kgrid"><div id="kmap"></div><div class="pad" id="ka"></div></div></div>`;
  const kc=document.getElementById('kchips');if(kc)kc.onclick=e=>{const b=e.target.closest('button[data-town]');if(b){kreisTown=b.dataset.town;kreisSel=null;kreisTab()}};
- const done=async(type,text)=>{const y=scrollY;await kreisTab();scrollTo(0,y);msg(document.getElementById('kmsg'),type,text)};
+ const done=async(type,text,extra)=>{const y=scrollY;await kreisTab();scrollTo(0,y);const el=document.getElementById('kmsg');msg(el,type,text);if(extra)el.insertAdjacentHTML('beforeend',`<div style="margin-top:-4px">${extra}</div>`)};
  if(kreisMap){kreisMap.remove();kreisMap=null}
  const map=kreisMap=L.map('kmap');
  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap-Mitwirkende'}).addTo(map);
@@ -576,16 +626,20 @@ async function kreisTab(){
 async function manMapInit(ctx,t,map,pa){
  const [ST,HS]=await Promise.all([townData(t),houseData(t)]);
  const keys=Object.keys(TOWNS).filter(k=>TOWNS[k].eigen&&TOWNS[k].base===t);
- const EST={};await Promise.all(keys.map(async k=>{EST[k]=await townData(k)}));
+ const EST={};await Promise.all(keys.map(async k=>{let s=await townData(k);if(!s.some(x=>x.h))s=townCache[k]=ensureH(s,TOWNS[k].poly,ST,HS).map(x=>({...x,t:1}));EST[k]=s}));
  const who={};keys.forEach(k=>{who[k]=new Map()});
  ctx.all.forEach(a=>{if(who[a.town])(who[a.town].get(a.berater)||who[a.town].set(a.berater,[]).get(a.berater)).push(a.day)});
- const bounds=[],hl=L.layerGroup().addTo(map);
- for(const s of ST){if(s.l.length){L.polyline(s.l,{color:'#9a968f',weight:3,opacity:.55,interactive:false}).addTo(map);s.l.forEach(l=>l.forEach(p=>bounds.push(p)))}}
- keys.forEach((k,i)=>{const cs=gebCols(who[k]),col=cs[0],poly=TOWNS[k].poly;
-  L.polygon(poly,{color:col,weight:2,opacity:.8,fillColor:col,fillOpacity:.08,dashArray:'4 4'}).addTo(map).on('click',()=>sel(k));
-  for(const s of EST[k]){if(!s.l.length)continue;L.polyline(s.l,{color:col,weight:14,opacity:.18,lineCap:'round'}).addTo(map).on('click',()=>sel(k));L.polyline(s.l,{color:col,weight:4,opacity:.8,lineCap:'round'}).addTo(map).on('click',()=>sel(k))}
-  const c=L.polygon(poly).getBounds().getCenter();
-  L.marker(c,{icon:L.divIcon({className:'',html:`<div class="glabel wide" style="background:${labelBg(cs)}">${esc(TOWNS[k].name)}</div>`,iconSize:null,iconAnchor:[0,0]})}).addTo(map).on('click',()=>sel(k))});
+ const baseL=L.layerGroup().addTo(map),areaL=L.layerGroup().addTo(map),hl=L.layerGroup().addTo(map),hit=L.layerGroup();
+ const bounds=[];
+ for(const s of ST){if(s.l.length){L.polyline(s.l,{color:'#9a968f',weight:3,opacity:.55,interactive:false}).addTo(baseL);s.l.forEach(l=>l.forEach(p=>bounds.push(p)))}}
+ const ptsOf=sts=>{const b=[];sts.forEach(s=>{if(s.l.length)s.l.forEach(l=>l.forEach(p=>b.push(p)));else b.push(s.c)});return b};
+ function drawAreas(skip){areaL.clearLayers();
+  keys.forEach(k=>{if(k===skip||!EST[k].length)return;const cs=gebCols(who[k]),col=cs[0];
+   for(const s of EST[k]){if(!s.l.length){L.circleMarker(s.c,{radius:6,color:col,weight:3,fillOpacity:.5}).addTo(areaL).on('click',()=>sel(k));continue}
+    L.polyline(s.l,{color:col,weight:14,opacity:.18,lineCap:'round'}).addTo(areaL).on('click',()=>sel(k));L.polyline(s.l,{color:col,weight:4,opacity:.85,lineCap:'round'}).addTo(areaL).on('click',()=>sel(k))}
+   const c=L.latLngBounds(ptsOf(EST[k])).getCenter();
+   L.marker(c,{icon:L.divIcon({className:'',html:`<div class="glabel wide" style="background:${labelBg(cs)}">${esc(TOWNS[k].name)}</div>`,iconSize:null,iconAnchor:[0,0]})}).addTo(areaL).on('click',()=>sel(k))})}
+ drawAreas();
  if(bounds.length)map.fitBounds(bounds,{padding:[20,20]});else map.setView([49.2,9.2],13);
  hausKnoepfe('kh',houseLayer(map,HS,{minZoom:16,on:false}),map,16);
  const tomorrow=(()=>{let d=addDays(TODAY,1);while(!isWork(d))d=addDays(d,1);return d})();
@@ -594,8 +648,10 @@ async function manMapInit(ctx,t,map,pa){
  const daysFor=(pid,start,n)=>{const out=[];let d=start;for(let k=0;out.length<n&&k<90;k++){if(isWork(d)&&!absOf(pid,d))out.push(d);d=addDays(d,1)}return out};
  const startDef=planWeek&&planWeek>tomorrow?(()=>{let d=planWeek;while(!isWork(d))d=addDays(d,1);return d})():tomorrow;
  const nextName=()=>{let n=1;const ns=new Set(keys.map(k=>TOWNS[k].name));while(ns.has(`${TOWNS[t].name} ${n}`))n++;return `${TOWNS[t].name} ${n}`};
+ const mx=document.getElementById('mx');
  let cancel=null;
- const formHtml=(def,days,other)=>`<div class="row"><select id="pab" class="ctl" aria-label="Berater">${ctx.plan.map(p=>`<option value="${p.id}"${p.id===def?' selected':''}>${esc(p.name)}</option>`).join('')}</select>
+ const stopDraw=()=>{if(cancel){const c=cancel;cancel=null;c()}};
+ const formHtml=(def,days)=>`<div class="row"><select id="pab" class="ctl" aria-label="Berater">${ctx.plan.map(p=>`<option value="${p.id}"${p.id===def?' selected':''}>${esc(p.name)}</option>`).join('')}</select>
    <label class="mut">ab <input type="date" id="pad" class="ctl" value="${startDef}"></label>
    <label class="mut">Tage <input type="number" id="pan" class="ctl" min="1" max="10" value="${days}" style="width:70px"></label></div><div id="pav"></div>`;
  const formUpd=(k,others)=>{const pid=document.getElementById('pab').value,start=document.getElementById('pad').value||tomorrow,n=Math.max(1,Math.min(10,+document.getElementById('pan').value||1));
@@ -610,26 +666,26 @@ async function manMapInit(ctx,t,map,pa){
  const vergeben=async(k,pid,ds)=>{let r=await sb.from('days').upsert(ds.map(d=>({day:d})),{onConflict:'day',ignoreDuplicates:true});
   if(!r.error)r=await sb.from('assignments').upsert(ds.map((d,i)=>({day:d,berater:pid,town:k,gebiet:1,part:i+1,parts:ds.length})),{onConflict:'day,berater'});
   if(!r.error)r=await sb.from('days').update({released:true,released_at:new Date().toISOString()}).in('day',ds);return r};
- function start(){kreisSel=null;hl.clearLayers();
+ const waNach=(pid,name,ds)=>waKnopf(ctx.nameOf[pid],einsatzText(ctx.nameOf[pid],name,ds));
+ function idle(){hl.clearLayers();pa.innerHTML=`<p class="mut" style="margin:0">${keys.length?`${keys.length} ${keys.length===1?'Gebiet':'Gebiete'} eingekreist. Gebiet antippen zum Vergeben oder Bearbeiten – oder ein neues einkreisen.`:`${esc(TOWNS[t].name)} ist noch nicht eingeteilt. Kreise das erste Gebiet ein.`}</p>`}
+ // Neues Gebiet einkreisen
+ function start(){if(editing)return;kreisSel=null;hl.clearLayers();
   pa.innerHTML=`<div class="warn" style="margin:0"><b>Jetzt einkreisen:</b> Finger oder Maus auf die Karte setzen und einmal um die Straßen herumfahren, dann loslassen.</div><button class="btn sec sm" id="mxc" style="margin-top:8px">Abbrechen</button>`;
-  document.getElementById('mx').classList.add('on');
-  cancel=lasso(map,pts=>{cancel=null;document.getElementById('mx').classList.remove('on');neu(pts)},()=>{document.getElementById('mx').classList.remove('on');idle()});
-  document.getElementById('mxc').onclick=()=>{if(cancel){const c=cancel;cancel=null;c()}};
+  mx.classList.add('on');
+  cancel=lasso(map,pts=>{cancel=null;mx.classList.remove('on');neu(pts)},()=>{mx.classList.remove('on');idle()});
+  document.getElementById('mxc').onclick=stopDraw;
   if(innerWidth<1000)map.getContainer().scrollIntoView({behavior:'smooth',block:'center'})}
- function idle(){hl.clearLayers();pa.innerHTML=`<p class="mut" style="margin:0">${keys.length?`${keys.length} ${keys.length===1?'Gebiet':'Gebiete'} eingekreist. Gebiet antippen zum Vergeben – oder ein neues einkreisen.`:`${esc(TOWNS[t].name)} ist noch nicht eingeteilt. Kreise das erste Gebiet ein.`}</p>`}
  function neu(pts){
   const poly=pts.filter((p,i)=>i===0||mDist(p,pts[i-1])>3);
-  const andere=keys.map(k=>TOWNS[k].poly);
-  const R=auswahl(ST,HS,poly,andere);
+  const R=auswahl(ST,HS,q=>inPoly(q,poly),belegt(keys.map(k=>EST[k])));
   hl.clearLayers();L.polygon(poly,{color:'#151416',weight:2,dashArray:'6 6',fillOpacity:.06,interactive:false}).addTo(hl);
-  for(const s of R.streets)for(const l of s.l)L.polyline(l,{color:'#151416',weight:7,opacity:.75,interactive:false}).addTo(hl);
-  for(const s of R.streets)if(!s.l.length)L.circleMarker(s.c,{radius:6,color:'#151416',weight:3,fillOpacity:.4,interactive:false}).addTo(hl);
+  zeige(R.streets);
   if(!R.streets.length){pa.innerHTML=`<div class="warn" style="margin:0">Im eingekreisten Bereich liegen keine freien Straßen.</div><button class="btn red sm" id="mredo" style="margin-top:8px">Neu einkreisen</button>`;document.getElementById('mredo').onclick=start;return}
   const need=Math.max(1,Math.round(R.we/WEDAY));
   pa.innerHTML=`<label class="mut" style="display:block">Name des Gebiets<input id="mname" class="ctl" style="width:100%;margin-top:4px" value="${esc(nextName())}" maxlength="60"></label>
    <p style="margin:8px 0 0"><b>${R.streets.length} Straßen · ${R.adr} Adressen · ≈ ${R.we} WE · ${need} ${need===1?'Tag':'Tage'}</b></p>
    ${R.doppelt?`<p class="mut" style="margin:4px 0 0">Teile von ${R.doppelt} ${R.doppelt===1?'Straße gehören':'Straßen gehören'} schon zu einem anderen Gebiet und bleiben dort.</p>`:''}
-   ${formHtml('',need,[])}
+   ${formHtml('',need)}
    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn red" id="pago">Speichern, zuweisen und freigeben</button><button class="btn sec" id="msave">Nur speichern</button><button class="btn sec" id="mredo">Neu einkreisen</button></div>
    <p class="mut" style="margin:8px 0 0">Die Freigabe gilt für den ganzen Tag: Auch die anderen Berater sehen dann ihre Einsätze an diesen Tagen.</p>`;
   const u=()=>formUpd('',[]);pa.querySelectorAll('select,input[type=date],input[type=number]').forEach(el=>el.oninput=el.onchange=u);u();
@@ -637,39 +693,88 @@ async function manMapInit(ctx,t,map,pa){
   const save=async assign=>{const name=document.getElementById('mname').value.trim();if(!name)return msg(document.getElementById('pav'),'err','Bitte einen Namen eingeben.');
    const f=assign?u():null;if(assign&&!f.ok)return;
    pa.querySelectorAll('button').forEach(b=>b.disabled=true);
-   const ins=await sb.from('eigengebiete').insert({town:t,name,poly:poly.map(p=>[+p[0].toFixed(6),+p[1].toFixed(6)]),streets:R.streets,adr:R.adr,we:R.we}).select('id').single();
+   const ring=poly.map(p=>[+p[0].toFixed(6),+p[1].toFixed(6)]);
+   const ins=await sb.from('eigengebiete').insert({town:t,name,poly:[ring],streets:R.streets,adr:R.adr,we:R.we}).select('id').single();
    if(ins.error){pa.querySelectorAll('button').forEach(b=>b.disabled=false);return msg(document.getElementById('pav'),'err',errText(ins.error))}
-   const k='e'+ins.data.id;TOWNS[k]={name,eigen:true,base:t,poly,sums:[R.adr],we:[R.we]};townCache[k]=R.streets.map(s=>({...s,t:1}));
+   const k='e'+ins.data.id;TOWNS[k]={name,eigen:true,base:t,poly:[ring],sums:[R.adr],we:[R.we]};townCache[k]=R.streets.map(s=>({...s,t:1}));
    if(!assign)return ctx.done('ok',`Gebiet „${name}“ gespeichert. Tippe es auf der Karte an, um es zu vergeben.`);
    const r=await vergeben(k,f.pid,f.ds);
    if(r.error)return ctx.done('err',`Gebiet „${name}“ gespeichert, aber nicht vergeben: ${errText(r.error)}`);
-   planWeek=mondayOf(f.ds[0]);ctx.done('ok',`„${name}“ an ${ctx.nameOf[f.pid]} vergeben und freigegeben: ${f.ds.map(fmt).join(', ')}`)};
+   planWeek=mondayOf(f.ds[0]);ctx.done('ok',`„${name}“ an ${ctx.nameOf[f.pid]} vergeben und freigegeben: ${f.ds.map(fmt).join(', ')}`,waNach(f.pid,name,f.ds))};
   document.getElementById('pago').onclick=()=>save(true);document.getElementById('msave').onclick=()=>save(false);
   if(innerWidth<1000)pa.scrollIntoView({behavior:'smooth',block:'nearest'})}
- function sel(k){if(cancel)return;kreisSel=k;const x=TOWNS[k],w=who[k],cnt=[...w.values()].reduce((a,d)=>a+d.length,0);
+ function zeige(sts,col='#151416'){hl.clearLayers();for(const s of sts){for(const l of s.l)L.polyline(l,{color:col,weight:7,opacity:.75,interactive:false}).addTo(hl);if(!s.l.length)L.circleMarker(s.c,{radius:6,color:col,weight:3,fillOpacity:.4,interactive:false}).addTo(hl)}}
+ // Vorhandenes Gebiet: vergeben, bearbeiten, löschen
+ function sel(k){if(cancel||editing)return;kreisSel=k;const x=TOWNS[k],w=who[k],cnt=[...w.values()].reduce((a,d)=>a+d.length,0);
   hl.clearLayers();for(const s of EST[k])for(const l of s.l)L.polyline(l,{color:'#151416',weight:9,opacity:.55,interactive:false}).addTo(hl);
   const need=Math.max(1,Math.round(x.we[0]/WEDAY)),rest=Math.max(1,need-cnt),def=w.size?[...w.keys()][0]:'';
   const span=ds=>{ds=[...ds].sort();const f=d=>{const [y,m,dd]=d.split('-');return (+dd)+'.'+(+m)+'.'};return ds[0]===ds[ds.length-1]?f(ds[0]):f(ds[0])+'–'+f(ds[ds.length-1])};
   pa.innerHTML=`<div style="display:flex;gap:10px;align-items:center"><span class="gdot" style="background:${labelBg(gebCols(w))}"></span><div><b>${esc(x.name)}</b><br><span class="mut">${EST[k].length} Straßen · ${x.sums[0]} Adressen · ≈ ${x.we[0]} WE · ${need} ${need===1?'Tag':'Tage'}</span></div></div>
    <div id="klast"></div><p style="margin:8px 0 0">Bisher: ${w.size?[...w].map(([b,ds])=>`<i class="bdot" style="background:${berCol(b)}"></i>${esc(ctx.nameOf[b]||'?')} (${span(ds)})`).join(', '):'noch nicht vergeben'}</p>
-   ${formHtml(def,rest,[...w.keys()])}
-   <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn red" id="pago">Zuweisen und freigeben</button><button class="btn sec" id="mdel">Gebiet löschen</button></div>
+   ${w.size?`<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">${[...w].map(([b,ds])=>waKnopf(ctx.nameOf[b],einsatzText(ctx.nameOf[b],x.name,ds.filter(d=>d>=TODAY).sort()))).join('')}</div>`:''}
+   ${formHtml(def,rest)}
+   <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn red" id="pago">Zuweisen und freigeben</button><button class="btn sec" id="medit">✎ Bearbeiten</button><button class="btn sec" id="mdel">Löschen</button></div>
    <p class="mut" style="margin:8px 0 0">Die Freigabe gilt für den ganzen Tag: Auch die anderen Berater sehen dann ihre Einsätze an diesen Tagen.</p>`;
   sb.from('progress').select('street,done_by,done_name,done_at').eq('town',k).then(r=>{const el=document.getElementById('klast');if(el&&!r.error)el.innerHTML=lastLine(lastOf(r.data))+(r.data.length?`<div class="last">${r.data.length} von ${EST[k].length} Straßen erledigt</div>`:'')});
   const u=()=>{const f=formUpd(k,[...w.keys()]);document.getElementById('pago').disabled=!f.ok;return f};pa.querySelectorAll('select,input').forEach(el=>el.oninput=el.onchange=u);u();
   document.getElementById('pago').onclick=async()=>{const f=u();if(!f.ok)return;const b=document.getElementById('pago');b.disabled=true;b.textContent='Speichere …';
    const r=await vergeben(k,f.pid,f.ds);if(r.error){b.disabled=false;b.textContent='Zuweisen und freigeben';return msg(document.getElementById('pav'),'err',errText(r.error))}
-   planWeek=mondayOf(f.ds[0]);ctx.done('ok',`„${x.name}“ an ${ctx.nameOf[f.pid]} vergeben und freigegeben: ${f.ds.map(fmt).join(', ')}`)};
+   planWeek=mondayOf(f.ds[0]);ctx.done('ok',`„${x.name}“ an ${ctx.nameOf[f.pid]} vergeben und freigegeben: ${f.ds.map(fmt).join(', ')}`,waNach(f.pid,x.name,f.ds))};
+  document.getElementById('medit').onclick=()=>edit(k);
   document.getElementById('mdel').onclick=async()=>{
    if(!confirm(`„${x.name}“ löschen?${cnt?` Die ${cnt} Einsätze in diesem Gebiet werden dabei entfernt.`:''} Abgehakte Straßen gehen verloren.`))return;
    let r=await sb.from('assignments').delete().eq('town',k);
    if(!r.error)r=await sb.from('progress').delete().eq('town',k);
    if(!r.error)r=await sb.from('eigengebiete').delete().eq('id',+k.slice(1));
    if(r.error)return msg(document.getElementById('pav'),'err',errText(r.error));
-   delete TOWNS[k];delete townCache[k];kreisSel=null;ctx.done('ok',`„${x.name}“ gelöscht.`)};
+   delete TOWNS[k];delete townCache[k];delete houseCache[k];kreisSel=null;ctx.done('ok',`„${x.name}“ gelöscht.`)};
   if(innerWidth<1000)pa.scrollIntoView({behavior:'smooth',block:'nearest'})}
- document.getElementById('mx').onclick=()=>{if(cancel){const c=cancel;cancel=null;c()}else start()};
- if(kreisSel&&TOWNS[kreisSel]&&keys.includes(kreisSel)){sel(kreisSel);map.fitBounds(L.polygon(TOWNS[kreisSel].poly).getBounds(),{padding:[30,30],maxZoom:17})}else idle();
+ // Bearbeiten: Name, Straßen antippen, Bereich dazu einkreisen oder wegnehmen
+ let editing=null;
+ function edit(k){const x=TOWNS[k];editing=k;mx.disabled=true;
+  let cur=EST[k].map(s=>({...s,l:s.l.map(l=>l.slice()),h:(s.h||[]).slice()}));const rings=ringsOf(x.poly).slice();
+  const andere=()=>belegt(keys.filter(o=>o!==k).map(o=>EST[o]));
+  drawAreas(k);hit.clearLayers();
+  for(const s of ST){if(!s.l.length)continue;L.polyline(s.l,{color:'#000',weight:22,opacity:0,lineCap:'round'}).addTo(hit).on('click',e=>{L.DomEvent.stop(e);if(!cancel)antippen(s.n)})}
+  hit.addTo(map);
+  const sum=()=>({adr:cur.reduce((a,s)=>a+s.a,0),we:cur.reduce((a,s)=>a+s.we,0)});
+  function render(){zeige(cur);const z=sum(),need=Math.max(1,Math.round(z.we/WEDAY));const el=document.getElementById('estat');if(el)el.innerHTML=`<b>${cur.length} Straßen · ${z.adr} Adressen · ≈ ${z.we} WE · ${need} ${need===1?'Tag':'Tage'}</b>`}
+  function antippen(n){
+   if(cur.some(s=>s.n===n)){cur=cur.filter(s=>s.n!==n);toast(n+' entfernt')}
+   else{const R=auswahl(ST,HS,()=>true,andere(),n);if(!R.streets.length)return toast(n+' gehört schon zu einem anderen Gebiet');cur=mergeSt(cur,R.streets,HS);toast(n+' hinzugefügt')}
+   render()}
+  function zeichnen(plus){const b=document.getElementById(plus?'eadd':'erem');b.classList.add('on');pa.querySelectorAll('button').forEach(x=>{if(x!==b)x.disabled=true});
+   b.textContent='Abbrechen';const old=b.onclick;b.onclick=stopDraw;
+   if(innerWidth<1000){map.getContainer().scrollIntoView({behavior:'smooth',block:'center'});toast('Jetzt auf der Karte einkreisen')}
+   const fertig=()=>{b.classList.remove('on');b.textContent=plus?'+ Bereich dazu einkreisen':'− Bereich wegnehmen';b.onclick=old;pa.querySelectorAll('button').forEach(x=>x.disabled=false)};
+   cancel=lasso(map,pts=>{cancel=null;fertig();const ring=pts.filter((p,i)=>i===0||mDist(p,pts[i-1])>3).map(p=>[+p[0].toFixed(6),+p[1].toFixed(6)]);
+    if(plus){const B=andere(),S=belegt([cur]);for(const n in S.L)(B.L[n]=B.L[n]||[]).push(...S.L[n]);S.H.forEach(j=>B.H.add(j));
+     const R=auswahl(ST,HS,q=>inPoly(q,ring),B);if(!R.streets.length){toast('Dort sind keine freien Straßen');return}cur=mergeSt(cur,R.streets,HS);rings.push(ring);toast(R.streets.length+' Straßen dazu')}
+    else{const vor=cur.length;cur=cur.map(s=>neuRechnen({...s,l:clipLines(s.l,q=>!inPoly(q,ring)),h:s.h.filter(j=>!inPoly([HS[j][0],HS[j][1]],ring))},HS)).filter(s=>lenOf(s.l)>=20||s.h.length);toast(vor-cur.length?`${vor-cur.length} Straßen entfernt`:'Bereich weggenommen')}
+    render()},fertig)}
+  pa.innerHTML=`<b>Gebiet bearbeiten</b>
+   <label class="mut" style="display:block;margin-top:8px">Name des Gebiets<input id="ename" class="ctl" style="width:100%;margin-top:4px" value="${esc(x.name)}" maxlength="60"></label>
+   <p style="margin:8px 0 0" id="estat"></p>
+   <p class="mut" style="margin:6px 0 10px"><b>Straße antippen:</b> fügt sie hinzu oder nimmt sie heraus. Für mehrere Straßen auf einmal einen Bereich einkreisen.</p>
+   <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn sec sm" id="eadd">+ Bereich dazu einkreisen</button><button class="btn sec sm" id="erem">− Bereich wegnehmen</button></div>
+   <div id="emsg"></div>
+   <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="btn red" id="esave">Änderungen speichern</button><button class="btn sec" id="ecan">Abbrechen</button></div>`;
+  render();
+  document.getElementById('eadd').onclick=()=>zeichnen(true);document.getElementById('erem').onclick=()=>zeichnen(false);
+  const ende=()=>{stopDraw();editing=null;mx.disabled=false;map.removeLayer(hit);hit.clearLayers();drawAreas()};
+  document.getElementById('ecan').onclick=()=>{ende();sel(k)};
+  document.getElementById('esave').onclick=async()=>{const name=document.getElementById('ename').value.trim();
+   if(!name)return msg(document.getElementById('emsg'),'err','Bitte einen Namen eingeben.');
+   if(!cur.length)return msg(document.getElementById('emsg'),'err','Das Gebiet hat keine Straßen mehr. Zum Entfernen bitte „Löschen“ nehmen.');
+   const z=sum(),streets=cur.map(s=>({n:s.n,a:s.a,we:s.we,c:s.c,l:s.l,h:s.h}));
+   const b=document.getElementById('esave');b.disabled=true;b.textContent='Speichere …';
+   const r=await sb.from('eigengebiete').update({name,streets,adr:z.adr,we:z.we,poly:rings}).eq('id',+k.slice(1));
+   if(r.error){b.disabled=false;b.textContent='Änderungen speichern';return msg(document.getElementById('emsg'),'err',errText(r.error))}
+   TOWNS[k]={...x,name,poly:rings,sums:[z.adr],we:[z.we]};townCache[k]=streets.map(s=>({...s,t:1}));delete houseCache[k];
+   ende();kreisSel=k;ctx.done('ok',`„${name}“ gespeichert: ${streets.length} Straßen, ≈ ${z.we} WE.`)};
+  if(innerWidth<1000)pa.scrollIntoView({behavior:'smooth',block:'nearest'})}
+ mx.onclick=()=>{if(cancel&&!editing)stopDraw();else start()};
+ if(kreisSel&&TOWNS[kreisSel]&&keys.includes(kreisSel)){sel(kreisSel);const b=ptsOf(EST[kreisSel]);if(b.length)map.fitBounds(L.latLngBounds(b),{padding:[30,30],maxZoom:17})}else idle();
 }
 
 // ---------- Treffpunkte: Bäcker und Supermärkte ----------
@@ -719,7 +824,7 @@ async function heuteTab(){
  const t0=new Date();t0.setHours(0,0,0,0);
  const hh=d=>new Date(d).toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'});
  const relBox=(d,label,list)=>{const x=D[d];const n=list.length;
-  return `<div class="kpi"><span class="mut">${label} · ${wdOf(d)} ${(+d.slice(8))}.${(+d.slice(5,7))}.</span><b>${n} ${n===1?"Einsatz":"Einsätze"}</b>${!n?'<span class="pill">nichts geplant</span>':x&&x.released?'<span class="pill on">freigegeben</span>':`<button class="btn red sm" data-relday="${d}">Jetzt freigeben</button>`}</div>`};
+  return `<div class="kpi"><span class="mut">${label} · ${wdOf(d)} ${(+d.slice(8))}.${(+d.slice(5,7))}.</span><b>${n} ${n===1?"Einsatz":"Einsätze"}</b>${!n?'<span class="pill">nichts geplant</span>':x&&x.released?'<span class="pill on">freigegeben</span>':`<button class="btn red sm" data-relday="${d}">Jetzt freigeben</button>`}${n?`<a class="btn wa sm" style="margin-top:6px" href="${waLink(tagText(d,list,nm))}" target="_blank" rel="noopener">Einsätze teilen</a>`:''}</div>`};
  const absent=ab.data.filter(x=>x.von<=TODAY&&x.bis>=TODAY);
  const busyIds=new Set([...today.map(a=>a.berater),...absent.map(x=>x.berater)]);
  const idle=pf.data.filter(p=>p.planbar!==false&&!busyIds.has(p.id));
@@ -791,7 +896,9 @@ const shortTown=t=>TOWNS[t]?TOWNS[t].name.split(' ')[0]:t;
 const mondayOf=d=>{const [y,m,dd]=d.split('-').map(Number);const wd=(new Date(y,m-1,dd).getDay()+6)%7;return iso(new Date(y,m-1,dd-wd))};
 const kw=d=>{const [y,m,dd]=d.split('-').map(Number);const t=new Date(Date.UTC(y,m-1,dd));const n=t.getUTCDay()||7;t.setUTCDate(t.getUTCDate()+4-n);const y0=new Date(Date.UTC(t.getUTCFullYear(),0,1));return Math.ceil(((t-y0)/864e5+1)/7)};
 const WDS=['So','Mo','Di','Mi','Do','Fr','Sa'];const wdOf=d=>{const [y,m,dd]=d.split('-').map(Number);return WDS[new Date(y,m-1,dd).getDay()]};
-let planWeek=null;
+let planWeek=null,planDay=null;
+// Tagesliste für die WhatsApp-Gruppe
+const tagText=(d,list,nameOf)=>`*Einsätze ${fmtLang(d)}*\n`+list.slice().sort((a,b)=>(nameOf[a.berater]||'').localeCompare(nameOf[b.berater]||'','de')).map(a=>`• ${nameOf[a.berater]||'?'} – ${gLabel(a.town,a.gebiet)}${a.part?` (Tag ${a.part}/${a.parts})`:''}`).join('\n')+`\n\nKarte und Straßen in der Blackline-App: ${SITE}`;
 const FREI=new Set(['2026-12-24','2026-12-25','2026-12-26','2026-12-31','2027-01-01','2027-01-06','2027-03-26','2027-03-29','2027-05-01','2027-05-06','2027-05-17','2027-05-27','2027-10-03','2027-11-01','2027-12-24','2027-12-25','2027-12-26','2027-12-31']);
 const addDays=(d,n)=>{const [y,m,dd]=d.split('-').map(Number);return iso(new Date(y,m-1,dd+n))};
 const isWork=d=>{const [y,m,dd]=d.split('-').map(Number);return new Date(y,m-1,dd).getDay()!==0&&!FREI.has(d)};
@@ -804,6 +911,7 @@ async function planTab(){
  const fmtD=d=>{const [y,m,dd]=d.split('-');return (+dd)+'.'+(+m)+'.'};
  const everyone=pf.data;const plan=everyone.filter(p=>p.planbar!==false);const days=dy.data;const A={};as.data.forEach(a=>A[a.day+'|'+a.berater]=a);
  const nameOf={};everyone.forEach(p=>nameOf[p.id]=p.name);
+ await loadColors(everyone);
  const holders={},count={};all.data.forEach(a=>{const k=a.town+'|'+a.gebiet;(holders[k]=holders[k]||new Set()).add(a.berater);count[k]=(count[k]||0)+1});
  const open=[];for(const t in TOWNS)if(!TOWNS[t].eigen&&!TOWNS[t].manuell)TOWNS[t].sums.forEach((adr,i)=>{const k=t+'|'+(i+1),need=needDays(t,i),rest=need-(count[k]||0);if(rest>0)open.push({k,t,g:i+1,need,rest})});
  const optsFor=(pid,v)=>{let o='<option value="">— frei —</option>';const eg=Object.keys(TOWNS).filter(k=>TOWNS[k].eigen);if(eg.length)o+=`<optgroup label="Selbst eingekreiste Gebiete">`+eg.map(k=>{const key=k+'|1',others=[...(holders[key]||[])].filter(b=>b!==pid).map(b=>nameOf[b]||'?'),full=others.length>=2&&key!==v;return `<option value="${key}"${key===v?' selected':''}${full?' disabled':''}>${esc(TOWNS[k].name)} (≈ ${TOWNS[k].we[0]} WE)${others.length?(full?' – voll: ':' – mit ')+esc(others.join(', ')):''}</option>`}).join('')+'</optgroup>';for(const k in TOWNS){if(TOWNS[k].eigen||TOWNS[k].manuell)continue;o+=`<optgroup label="${esc(TOWNS[k].name)}">`+TOWNS[k].sums.map((a,i)=>{const key=k+'|'+(i+1);const others=[...(holders[key]||[])].filter(b=>b!==pid).map(b=>nameOf[b]||'?');const full=others.length>=2&&key!==v;
@@ -815,11 +923,17 @@ async function planTab(){
  const wkRel=WK.filter(d=>isWork(d)&&D[d]),allRel=wkRel.length&&wkRel.every(d=>D[d].released);
  let html=`<div class="card"><div class="wk"><button class="btn sec sm" data-wk="-7" aria-label="Woche zurück">‹</button><div><b>KW ${kw(planWeek)}</b><span>${fmtD(WK[0])} – ${fmtD(WK[5])}${WK[5].slice(0,4)}</span></div><button class="btn sec sm" data-wk="7" aria-label="Woche vor">›</button>
  <span style="flex:1"></span>${allRel?'<span class="pill on">Woche freigegeben</span>':`<button class="btn red sm" id="relweek">Woche freigeben</button>`}</div>
- <div class="scroll"><table class="grid"><tr><th class="nm">Berater</th>${WK.map(d=>{const x=D[d],w=isWork(d);return `<th class="${d===TODAY?'tday':''}"><div>${wdOf(d)} ${fmtD(d)}</div>${!w?'<span class="pill">frei</span>':x&&x.released?`<button class="rel on" data-rel="${d}" data-v="0" title="Freigabe zurücknehmen">✓ frei&shy;gegeben</button>`:`<button class="rel" data-rel="${d}" data-v="1">freigeben</button>`}</th>`}).join('')}</tr>
+ <div class="scroll wgrid"><table class="grid"><tr><th class="nm">Berater</th>${WK.map(d=>{const x=D[d],w=isWork(d);return `<th class="${d===TODAY?'tday':''}"><div>${wdOf(d)} ${fmtD(d)}</div>${!w?'<span class="pill">frei</span>':x&&x.released?`<button class="rel on" data-rel="${d}" data-v="0" title="Freigabe zurücknehmen">✓ frei&shy;gegeben</button>`:`<button class="rel" data-rel="${d}" data-v="1">freigeben</button>`}${w&&people.some(p=>A[d+'|'+p.id])?`<button class="rel wa" data-wa="${d}" title="Einsätze dieses Tages per WhatsApp teilen">WhatsApp</button>`:''}</th>`}).join('')}</tr>
  ${people.map(p=>`<tr><td class="nm"><b>${esc(p.name.split(' ')[0])}</b></td>${WK.map(d=>{if(!isWork(d))return '<td class="off"></td>';const a=A[d+'|'+p.id],x=absOf(p.id,d);
    if(x&&!a)return `<td><span class="cab">${esc(x.grund)}</span></td>`;
    if(a)return `<td><button class="cell" data-day="${d}" data-p="${p.id}" style="--gc:${colOf(a.gebiet)}"><b>${esc(kurz(a.town,a.gebiet))}</b>${a.part?`<small>Tag ${a.part}/${a.parts}</small>`:''}</button></td>`;
    return `<td><button class="cell empty" data-day="${d}" data-p="${p.id}" aria-label="${esc(p.name)} ${fmtD(d)} einplanen">+</button></td>`}).join('')}</tr>`).join('')}</table></div>
+ ${(()=>{const WD6=WK.filter(isWork);if(!planDay||!WD6.includes(planDay))planDay=WD6.includes(TODAY)?TODAY:(WD6.find(d=>d>TODAY)||WD6[0]);
+  return `<div class="dview"><div class="dchips">${WD6.map(d=>`<button data-dsel="${d}" class="${d===planDay?'on':''}${d===TODAY?' tday':''}"><b>${wdOf(d)}</b><span>${fmtD(d)}</span>${D[d]&&D[d].released?'<i>✓</i>':''}</button>`).join('')}</div>
+  ${WD6.map(d=>{const x=D[d],list=people.map(p=>A[d+'|'+p.id]).filter(Boolean);return `<div class="dpane" data-dpane="${d}"${d===planDay?'':' hidden'}>
+   <div class="dhead"><b>${fmtDay(d)}</b><span style="flex:1"></span>${x&&x.released?`<button class="rel on" data-rel="${d}" data-v="0">✓ freigegeben</button>`:`<button class="rel" data-rel="${d}" data-v="1">freigeben</button>`}${list.length?`<button class="rel wa" data-wa="${d}">WhatsApp</button>`:''}</div>
+   ${people.map(p=>{const a=A[d+'|'+p.id],ab=absOf(p.id,d);return `<div class="drow"><i class="bdot" style="background:${berCol(p.id)}"></i><b>${esc(p.name.split(' ')[0])}</b>${ab&&!a?`<span class="cab">${esc(ab.grund)}</span>`:a?`<button class="cell" data-day="${d}" data-p="${p.id}" style="--gc:${colOf(a.gebiet)}"><b>${esc(kurz(a.town,a.gebiet))}</b>${a.part?`<small>Tag ${a.part}/${a.parts}</small>`:''}</button>`:`<button class="cell empty" data-day="${d}" data-p="${p.id}" aria-label="${esc(p.name)} einplanen">+</button>`}</div>`}).join('')}
+   <div class="pad mut" style="padding-top:6px">${list.length} von ${people.length} eingeplant</div></div>`}).join('')}</div>`})()}
  <div class="pad mut" style="padding-top:8px">Feld antippen zum Ändern. Berater sehen einen Tag erst nach der Freigabe. Ein Gebiet kann höchstens an 2 Berater gehen.</div><div class="pad" style="padding-top:0" id="pm"></div></div>`;
  if(ORTE().some(k=>!isMan(k)))html+=`<div class="card" id="pmapc"><div class="pad"><b>Gebiete auf der Karte zuweisen</b><p class="mut" style="margin:4px 0 10px">Ort wählen, Gebiet auf der Karte antippen, Berater wählen – fertig. Grau = noch nicht geplant, farbig = Farbe des Beraters.</p><div class="chips" id="pchips"></div><div id="plegend"></div><div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap">${hausBtns('ph','btn sec sm')}</div></div><div id="pmap"></div><div class="pad" id="pa"><span class="mut">Tippe ein Gebiet auf der Karte an.</span></div></div>`;
  if(open.length)html+=`<div class="card pad"><b>Offene Gebiete: ${open.length}</b> <span class="mut">(${open.reduce((x,o)=>x+o.rest,0)} Berater-Tage)</span><p class="mut" style="margin:6px 0 10px">${open.slice(0,40).map(o=>esc(TOWNS[o.t].name)+' '+o.g+(o.rest<o.need?` (${o.rest} von ${o.need} Tagen)`:'')).join(' · ')}${open.length>40?' …':''}</p>
@@ -843,7 +957,9 @@ async function planTab(){
   const r=val?await sb.from('assignments').upsert({day,berater:p,town:val.split('|')[0],gebiet:+val.split('|')[1],part:null,parts:null},{onConflict:'day,berater'}):await sb.from('assignments').delete().eq('day',day).eq('berater',p);
   if(r.error)return done('err',errText(r.error));const y=scrollY;await planTab();scrollTo(0,y)};
  tm.onclick=async e=>{
-  const wb=e.target.closest('button[data-wk]');if(wb){planWeek=addDays(planWeek,+wb.dataset.wk);return planTab()}
+  const wb=e.target.closest('button[data-wk]');if(wb){planWeek=addDays(planWeek,+wb.dataset.wk);planDay=null;return planTab()}
+  const ds=e.target.closest('button[data-dsel]');if(ds){planDay=ds.dataset.dsel;tm.querySelectorAll('[data-dsel]').forEach(b=>b.classList.toggle('on',b===ds));tm.querySelectorAll('[data-dpane]').forEach(x=>x.hidden=x.dataset.dpane!==planDay);return}
+  const wab=e.target.closest('button[data-wa]');if(wab){const d=wab.dataset.wa,list=everyone.map(p=>A[d+'|'+p.id]).filter(Boolean);if(!list.length)return;window.open(waLink(tagText(d,list,nameOf)),'_blank','noopener');return}
   const cb=e.target.closest('button.cell');
   if(cb){const m=document.getElementById('cm'),a=A[cb.dataset.day+'|'+cb.dataset.p];document.getElementById('cmt').textContent=`${nameOf[cb.dataset.p]} · ${wdOf(cb.dataset.day)} ${fmtD(cb.dataset.day)}`;
    document.getElementById('cms').innerHTML=optsFor(cb.dataset.p,a?a.town+'|'+a.gebiet:'');m.hidden=false;
