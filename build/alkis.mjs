@@ -65,4 +65,4 @@ for (const k of Object.keys(T)) {
   stat[k] = { gebaeude: out.length, mitGeschossen: floors, nutzung: uses };
   console.log('==', T[k].name, out.length, 'Gebäude, Geschosse bei', floors, JSON.stringify(uses));
 }
-fs.writeFileSync('alkis/stand.json', JSON.stringify({ quelle: 'LGL-BW (2026) Datenlizenz Deutschland - Namensnennung - Version 2.0, www.lgl-bw.de', stand: new Date().toISOString().slice(0, 10), orte: stat }, null, 1));
+if (!process.env.ONLY) fs.writeFileSync('alkis/stand.json', JSON.stringify({ quelle: 'LGL-BW (2026) Datenlizenz Deutschland - Namensnennung - Version 2.0, www.lgl-bw.de', stand: new Date().toISOString().slice(0, 10), orte: stat }, null, 1));

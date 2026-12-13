@@ -1,0 +1,37 @@
+name: ALKIS-Gebäude je Ort (parallel)
+on:
+  workflow_dispatch: {}
+  push:
+    branches: [main]
+    paths: ['.github/workflows/alkis-orte.yml']
+permissions:
+  contents: write
+concurrency: alkis-orte
+jobs:
+  ort:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      max-parallel: 6
+      matrix:
+        ort: [villingenschwenningen, singen, sinsheim, badschoenborn, spaichingen, neuenstadt, boennigheim, loechgau, eberstadt, oedheim, neudenau, gundelsheim, hassmersheim, fridingen, rietheimweilheim, frittlingen, wehingen, gosheim, wellendingen]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '20' }
+      - run: ONLY=${{ matrix.ort }} FORCE=1 node build/alkis.mjs
+      - name: Speichern
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          mkdir -p /tmp/a && cp alkis/${{ matrix.ort }}.json /tmp/a/
+          for i in 1 2 3 4 5 6; do
+            git fetch -q origin main && git reset -q --hard origin/main
+            mkdir -p alkis && cp /tmp/a/${{ matrix.ort }}.json alkis/
+            git add alkis/${{ matrix.ort }}.json
+            git diff --cached --quiet && break
+            git commit -qm "ALKIS-Gebäude: ${{ matrix.ort }}"
+            git push -q origin HEAD:main && break
+            sleep $((RANDOM % 20 + 5))
+          done

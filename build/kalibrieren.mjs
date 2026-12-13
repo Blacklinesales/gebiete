@@ -30,7 +30,8 @@ export function kalibriere(ST, H, name) {
       [g[2], w[4] + w[5] + w[6], 0], [g[1], w[1] + w[2] + w[3], 0],
     ].map(([n, we, typ], k) => { const mid = [16, 9, 4.5, 2, 1][k]; if (!n && we) n = Math.max(1, Math.round(we / mid)); return { n, we, typ }; });
     // Gebäude nach Größe sortieren (bisherige Schätzung aus Grundfläche × Stockwerken)
-    const ord = [...idx].sort((a, b) => (H[b][6] - H[a][6]) || ([1, 0, 2, 3].indexOf(H[a][2]) - [1, 0, 2, 3].indexOf(H[b][2])));
+    // Nicht-Wohngebäude (typ 3, z. B. laut Kataster) kommen zuletzt; sonst nach Größe
+    const ord = [...idx].sort((a, b) => ((H[a][2] === 3) - (H[b][2] === 3)) || (H[b][6] - H[a][6]) || ([1, 0, 2, 3].indexOf(H[a][2]) - [1, 0, 2, 3].indexOf(H[b][2])));
     let p = 0;
     for (const c of cls) {
       const take = ord.slice(p, p + c.n); p += take.length;
@@ -60,6 +61,8 @@ export function kalibriere(ST, H, name) {
     const k = pts[best].k, [la, lo] = inv(c.x, c.y, lat0, lon0);
     H.push([la, lo, we >= 3 ? 1 : 0, ST[k].t, k, 5, we]); st.ergaenzt++; st.ergaenztWE += we;
   }
+  // Haustyp nach Zahl der Wohnungen: ab 3 = MFH, 1–2 = EFH/ZFH, 0 = kein Wohnhaus
+  H.forEach(h => { h[2] = h[6] >= 3 ? 1 : h[6] >= 1 ? 0 : 3; });
   // Wohneinheiten je Straße neu
   const hw = ST.map(() => 0), hc = ST.map(() => 0); H.forEach(h => { hw[h[4]] += h[6]; hc[h[4]]++; });
   ST.forEach((u, i) => { u.we = hw[i] + (hc[i] ? 0 : u.a); });
