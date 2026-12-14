@@ -1,0 +1,33 @@
+name: App testen
+# Prüft die Team-App bei jeder Änderung automatisch (Teamleiter am PC und Handy, Berater am Handy).
+# Die Datenbank wird dabei nur simuliert – echte Daten werden nicht berührt.
+on:
+  push:
+    paths: ['team/**', 'tests/**', '.github/workflows/tests.yml']
+  workflow_dispatch:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Syntax prüfen
+        run: node --check team/app.js && node --check team/sw.js
+      - name: Version prüfen
+        run: |
+          V=$(grep -o "APP_V='[^']*'" team/index.html | cut -d"'" -f2)
+          grep -q "\"$V\"" team/version.json || { echo "version.json passt nicht zu index.html ($V)"; exit 1; }
+          grep -q "app.js?v=$V" team/index.html && grep -q "app.css?v=$V" team/index.html
+      - name: Playwright installieren
+        run: npm i --no-save playwright@1.49.1 && npx playwright install --with-deps chromium
+      - name: App testen
+        run: node tests/app.test.mjs
+      - name: Bildschirmfotos bei Fehlern
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: bildschirmfotos
+          path: tests/out

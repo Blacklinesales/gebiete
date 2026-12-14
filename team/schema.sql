@@ -252,3 +252,81 @@ end $$;
 drop trigger if exists progress_done_name on public.progress;
 create trigger progress_done_name before insert on public.progress for each row execute function public.set_done_name();
 update public.progress p set done_name = pr.name from public.profiles pr where pr.id = p.done_by and p.done_name is null;
+
+-- Straßenzahl je eingekreistem Gebiet (für die Abdeckung pro Ort)
+alter table public.eigengebiete add column if not exists n_str int generated always as (jsonb_array_length(streets)) stored;
+
+-- Treffpunkt pro Tag und Ort (vom Teamleiter festgelegt, Berater sehen ihn beim Einsatz)
+create table if not exists public.treffpunkte (
+  day date not null,
+  town text not null,
+  name text not null,
+  adresse text,
+  lat double precision,
+  lon double precision,
+  uhrzeit text,
+  created_by uuid references public.profiles on delete set null default auth.uid(),
+  created_at timestamptz not null default now(),
+  primary key (day, town)
+);
+alter table public.treffpunkte enable row level security;
+drop policy if exists treff_select on public.treffpunkte;
+drop policy if exists treff_write on public.treffpunkte;
+create policy treff_select on public.treffpunkte for select to authenticated using (public.is_active());
+create policy treff_write on public.treffpunkte for all to authenticated using (public.is_tl()) with check (public.is_tl());
+grant select, insert, update, delete on public.treffpunkte to authenticated;
+
+-- Datensicherung: jeden Montag 3 Uhr automatisch, die letzten 8 werden aufbewahrt; Download nur für den Teamleiter
+create table if not exists public.sicherungen (
+  id bigint generated always as identity primary key,
+  stand timestamptz not null default now(),
+  daten jsonb not null
+);
+alter table public.sicherungen enable row level security;
+revoke all on public.sicherungen from anon, authenticated;
+create or replace function public.sicherung_daten() returns jsonb
+language sql stable security definer set search_path = public as $$
+  select jsonb_build_object(
+    'stand', now(),
+    'profiles', (select coalesce(jsonb_agg(to_jsonb(x)), '[]') from profiles x),
+    'days', (select coalesce(jsonb_agg(to_jsonb(x)), '[]') from days x),
+    'assignments', (select coalesce(jsonb_agg(to_jsonb(x)), '[]') from assignments x),
+    'absences', (select coalesce(jsonb_agg(to_jsonb(x)), '[]') from absences x),
+    'progress', (select coalesce(jsonb_agg(to_jsonb(x)), '[]') from progress x),
+    'vorlage', (select coalesce(jsonb_agg(to_jsonb(x)), '[]') from vorlage x),
+    'eigengebiete', (select coalesce(jsonb_agg(to_jsonb(x) - 'n_str'), '[]') from eigengebiete x),
+    'treffpunkte', (select coalesce(jsonb_agg(to_jsonb(x)), '[]') from treffpunkte x))
+$$;
+revoke all on function public.sicherung_daten() from public, anon, authenticated;
+create or replace function public.sicherung_anlegen() returns bigint
+language plpgsql security definer set search_path = public as $$
+declare nid bigint;
+begin
+  if auth.uid() is not null and not public.is_tl() then raise exception 'Nur der Teamleiter darf eine Sicherung anlegen.'; end if;
+  insert into sicherungen(daten) values (public.sicherung_daten()) returning id into nid;
+  delete from sicherungen where id not in (select id from sicherungen order by stand desc limit 8);
+  return nid;
+end $$;
+revoke all on function public.sicherung_anlegen() from public, anon;
+grant execute on function public.sicherung_anlegen() to authenticated;
+create or replace function public.sicherung_liste() returns table(id bigint, stand timestamptz, groesse int)
+language plpgsql stable security definer set search_path = public as $$
+begin
+  if not public.is_tl() then raise exception 'Nur der Teamleiter sieht die Sicherungen.'; end if;
+  return query select s.id, s.stand, octet_length(s.daten::text) from sicherungen s order by s.stand desc;
+end $$;
+revoke all on function public.sicherung_liste() from public, anon;
+grant execute on function public.sicherung_liste() to authenticated;
+create or replace function public.sicherung_holen(p_id bigint) returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+begin
+  if not public.is_tl() then raise exception 'Nur der Teamleiter darf Sicherungen herunterladen.'; end if;
+  if p_id is null then return public.sicherung_daten(); end if;
+  return (select daten from sicherungen where id = p_id);
+end $$;
+revoke all on function public.sicherung_holen(bigint) from public, anon;
+grant execute on function public.sicherung_holen(bigint) to authenticated;
+create extension if not exists pg_cron;
+select cron.unschedule('blackline-sicherung') where exists (select 1 from cron.job where jobname = 'blackline-sicherung');
+select cron.schedule('blackline-sicherung', '0 2 * * 1', $$select public.sicherung_anlegen()$$);
+select public.sicherung_anlegen() as erste_sicherung, (select count(*) from cron.job where jobname='blackline-sicherung') as job;
