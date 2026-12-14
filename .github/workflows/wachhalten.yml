@@ -1,6 +1,6 @@
 name: Datenbank wach halten
 # Kostenlose Supabase-Projekte schlafen nach etwa 7 Tagen ohne Zugriff ein.
-# Dieser Aufruf jeden Morgen hält die Datenbank wach (nur Lesen, öffentlicher Schlüssel aus team/config.js).
+# Dieser Aufruf jeden Morgen hält die Datenbank wach (Funktion ping liefert nur die Uhrzeit; öffentlicher Schlüssel aus team/config.js).
 on:
   schedule:
     - cron: '23 5 * * *'
@@ -15,6 +15,5 @@ jobs:
         run: |
           URL=$(grep -o "https://[a-z0-9]*\.supabase\.co" team/config.js | head -1)
           KEY=$(grep -o "sb_publishable_[A-Za-z0-9_-]*" team/config.js | head -1)
-          CODE=$(curl -s -o /dev/null -w "%{http_code}" "$URL/rest/v1/days?select=day&limit=1" -H "apikey: $KEY")
-          echo "Antwort: $CODE"
-          [ "$CODE" -lt 500 ]
+          ANTWORT=$(curl -sf -X POST "$URL/rest/v1/rpc/ping" -H "apikey: $KEY" -H "Content-Type: application/json" -d "{}")
+          echo "Antwort: $ANTWORT"

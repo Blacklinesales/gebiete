@@ -330,3 +330,8 @@ create extension if not exists pg_cron;
 select cron.unschedule('blackline-sicherung') where exists (select 1 from cron.job where jobname = 'blackline-sicherung');
 select cron.schedule('blackline-sicherung', '0 2 * * 1', $$select public.sicherung_anlegen()$$);
 select public.sicherung_anlegen() as erste_sicherung, (select count(*) from cron.job where jobname='blackline-sicherung') as job;
+
+-- Weckruf: hält das kostenlose Supabase-Projekt aktiv (liefert nur die Uhrzeit, keine Daten)
+create or replace function public.ping() returns text language sql stable as $$ select 'ok ' || now()::text $$;
+revoke all on function public.ping() from public;
+grant execute on function public.ping() to anon, authenticated;
