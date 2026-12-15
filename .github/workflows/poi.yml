@@ -1,6 +1,11 @@
 name: Treffpunkte (Bäcker, Supermärkte) abrufen
 on:
-  workflow_dispatch: {}
+  workflow_dispatch:
+    inputs:
+      only:
+        description: 'Nur diese Orte (z. B. heilbronn), leer = alle'
+        required: false
+        default: ''
   push:
     branches: [main]
     paths: ['build/poi.mjs']
@@ -15,7 +20,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: '20' }
-      - run: node build/poi.mjs
+      - run: ONLY=${{ inputs.only }} node build/poi.mjs
       - name: Ergebnis speichern
         run: |
           git config user.name "github-actions[bot]"

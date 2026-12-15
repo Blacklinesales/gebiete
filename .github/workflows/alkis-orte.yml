@@ -10,12 +10,12 @@ concurrency: alkis-orte
 jobs:
   ort:
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 300
     strategy:
       fail-fast: false
       max-parallel: 6
       matrix:
-        ort: [villingenschwenningen, singen, sinsheim, badschoenborn, spaichingen, neuenstadt, boennigheim, loechgau, eberstadt, oedheim, neudenau, gundelsheim, hassmersheim, fridingen, rietheimweilheim, frittlingen, wehingen, gosheim, wellendingen]
+        ort: [heilbronn]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
