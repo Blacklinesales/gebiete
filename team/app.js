@@ -371,11 +371,11 @@ async function planMapInit(ctx){
    <p style="margin:8px 0 0">Bisher: ${whoTxt(x)}</p>
    <div class="row"><select id="pab" class="ctl" aria-label="Berater">${ctx.plan.map(p=>`<option value="${p.id}"${p.id===def?' selected':''}>${esc(p.name)}</option>`).join('')}</select>
    <label class="mut">ab <input type="date" id="pad" class="ctl" value="${start}"></label>
-   <label class="mut">Tage <input type="number" id="pan" class="ctl" min="1" max="10" value="${rest}" style="width:70px"></label></div>
+   <label class="mut">Tage <input type="number" id="pan" class="ctl" min="1" max="30" value="${rest}" style="width:70px"></label></div>
    <div id="pav"></div>
    <button class="btn red" id="pago">Zuweisen und freigeben</button>
    <p class="mut" style="margin:8px 0 0">Die Freigabe gilt für den ganzen Tag: Auch die anderen Berater sehen dann ihre Einsätze an diesen Tagen.</p>`;
-  const upd=()=>{const pid=document.getElementById('pab').value,start=document.getElementById('pad').value||tomorrow,n=Math.max(1,Math.min(10,+document.getElementById('pan').value||1));
+  const upd=()=>{const pid=document.getElementById('pab').value,start=document.getElementById('pad').value||tomorrow,n=Math.max(1,Math.min(30,+document.getElementById('pan').value||1));
    const ds=daysFor(pid,start,n);const conf=ds.map(d=>ctx.A[d+'|'+pid]).filter(a=>a&&!(a.town===t&&a.gebiet===g));
    const others=[...x.who.keys()].filter(b=>b!==pid);
    let w='';
@@ -536,8 +536,8 @@ async function manMapInit(ctx,t,map,pa){
  const stopDraw=()=>{if(cancel){const c=cancel;cancel=null;c()}};
  const formHtml=(def,days)=>`<div class="row"><select id="pab" class="ctl" aria-label="Berater">${ctx.plan.map(p=>`<option value="${p.id}"${p.id===def?' selected':''}>${esc(p.name)}</option>`).join('')}</select>
    <label class="mut">ab <input type="date" id="pad" class="ctl" value="${startDef}"></label>
-   <label class="mut">Tage <input type="number" id="pan" class="ctl" min="1" max="10" value="${days}" style="width:70px"></label></div><div id="pav"></div>`;
- const formUpd=(k,others)=>{const pid=document.getElementById('pab').value,start=document.getElementById('pad').value||tomorrow,n=Math.max(1,Math.min(10,+document.getElementById('pan').value||1));
+   <label class="mut">Tage <input type="number" id="pan" class="ctl" min="1" max="30" value="${days}" style="width:70px"></label></div><div id="pav"></div>`;
+ const formUpd=(k,others)=>{const pid=document.getElementById('pab').value,start=document.getElementById('pad').value||tomorrow,n=Math.max(1,Math.min(30,+document.getElementById('pan').value||1));
   const ds=daysFor(pid,start,n);const conf=ds.map(d=>ctx.A[d+'|'+pid]).filter(a=>a&&a.town!==k);
   const ot=others.filter(b=>b!==pid);let w='';
   if(conf.length)w+=`<div class="warn">Überschreibt: ${conf.map(a=>`${fmt(a.day)} ${esc(kurz(a.town,a.gebiet))}`).join(', ')}. Diese Tage werden wieder offen.</div>`;
