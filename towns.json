@@ -15,5 +15,6 @@
   {"slug": "frittlingen", "name": "Frittlingen", "plz": "78665", "manuell": true},
   {"slug": "wehingen", "name": "Wehingen", "plz": "78564", "manuell": true},
   {"slug": "gosheim", "name": "Gosheim", "plz": "78559", "manuell": true},
-  {"slug": "wellendingen", "name": "Wellendingen", "plz": "78669", "manuell": true}
+  {"slug": "wellendingen", "name": "Wellendingen", "plz": "78669", "manuell": true},
+  {"slug": "heilbronn", "name": "Heilbronn", "plz": "74072,74074,74076,74078,74080,74081", "manuell": true}
 ]
